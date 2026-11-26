@@ -1521,7 +1521,8 @@ body.empty #empty-hint {
   outline: none;
 }
 
-/* Settings panel */
+/* Settings panel. One scale for every page (--set-*): spacing, type, control height. Rhythm:
+   page title, then sections (title, 8, fields 16 apart), sections 24 apart. */
 .settings-backdrop {
   position: absolute;
   inset: 0;
@@ -1531,15 +1532,34 @@ body.empty #empty-hint {
   background: color-mix(in srgb, var(--bg) 60%, transparent);
 }
 .settings {
+  /* spacing */
+  --set-xs: 4px; /* text under text (check note, banner reason) */
+  --set-label: 6px; /* label → control, control → hint */
+  --set-s: 8px; /* items in a row (buttons, filters); section title → its fields */
+  --set-m: 12px; /* checkbox rows; filters → table */
+  --set-field: 16px; /* field → field; page title → content */
+  --set-section: 24px; /* section → section; page padding */
+  /* type */
+  --set-title: 15px; /* page title (600) */
+  --set-caps: 11px; /* section titles, table head (700, caps) */
+  --set-body: 13px; /* labels (500), controls, buttons (500), rows, nav */
+  --set-small: 12px; /* secondary: hints, notes, status (--muted) */
+  /* controls */
+  --set-ctl: 30px; /* inputs, selects, buttons */
+  --set-short: 160px; /* short selects (a few options) */
+  --set-num: 96px; /* number inputs */
+  --set-radius: 6px;
   display: flex;
   flex-direction: column; /* banner (file changed on disk), then nav + pages */
   width: min(680px, calc(100vw - 32px));
-  height: min(560px, calc(100vh - 32px)); /* constant across pages */
+  height: min(600px, calc(100vh - 32px)); /* constant across pages; Appearance fits whole (font warning included) */
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 20px 60px var(--shadow);
   overflow: hidden;
+  font-size: var(--set-body);
+  line-height: 1.4;
 }
 .settings:focus {
   outline: none; /* focused after Enter in a field (settings.ts): no ring */
@@ -1553,12 +1573,11 @@ body.empty #empty-hint {
 .settings-banner {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px 8px 16px;
+  gap: var(--set-s);
+  padding: var(--set-s) var(--set-m) var(--set-s) var(--set-field);
   background: color-mix(in srgb, var(--yellow) 16%, var(--panel));
   border-bottom: 1px solid color-mix(in srgb, var(--yellow) 45%, var(--border));
   color: var(--text);
-  font-size: 12.5px;
 }
 .settings-banner[hidden] {
   display: none;
@@ -1575,39 +1594,28 @@ body.empty #empty-hint {
   font-weight: 600;
 }
 .settings-banner .reason {
-  margin-top: 2px;
+  margin-top: var(--set-xs);
   color: var(--muted);
-  font-size: 11.5px;
-}
-.settings-banner button {
-  padding: 4px 12px;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--yellow) 45%, var(--border));
-  background: transparent;
-  color: var(--text);
-  font: 600 12px var(--ui-font);
-  cursor: pointer;
-}
-.settings-banner button:hover {
-  background: color-mix(in srgb, var(--yellow) 18%, transparent);
+  font-size: var(--set-small);
 }
 .settings nav {
   flex: 0 0 160px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 14px 8px;
+  padding: 20px var(--set-s); /* first item centred on the page title */
   border-right: 1px solid var(--border);
   background: var(--fg-a);
 }
 .settings nav button {
+  height: var(--set-ctl);
+  padding: 0 10px;
   text-align: left;
-  padding: 7px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--set-radius);
   background: transparent;
   color: var(--muted);
-  font: 600 12.5px var(--ui-font);
+  font: 500 var(--set-body) var(--ui-font);
   cursor: pointer;
 }
 .settings nav button:hover {
@@ -1618,9 +1626,13 @@ body.empty #empty-hint {
   color: var(--accent);
   background: var(--accent-soft);
 }
+.settings nav button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 .settings nav hr {
-  width: calc(100% - 16px);
-  margin: 6px 8px;
+  width: calc(100% - 20px);
+  margin: var(--set-s) 10px;
   border: 0;
   border-top: 1px solid var(--border);
 }
@@ -1629,7 +1641,7 @@ body.empty #empty-hint {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 20px 22px 16px;
+  padding: var(--set-section) var(--set-section) var(--set-field);
   min-width: 0;
   user-select: text;
 }
@@ -1642,15 +1654,20 @@ body.empty #empty-hint {
   min-height: 0;
   overflow-y: auto; /* only the page scrolls; actions stay put */
 }
+.settings section p {
+  margin: 0;
+}
 .settings h2 {
-  margin: 0 0 14px;
-  font-size: 15px;
+  margin: 0 0 var(--set-field);
+  font-size: var(--set-title);
   font-weight: 600;
+  line-height: 20px;
 }
 .settings h3 {
-  margin: 24px 0 10px;
-  font-size: 11px;
+  margin: var(--set-section) 0 var(--set-s);
+  font-size: var(--set-caps);
   font-weight: 700;
+  line-height: 14px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1658,21 +1675,38 @@ body.empty #empty-hint {
 .settings h2 + h3 {
   margin-top: 0;
 }
+.settings .field + .field {
+  margin-top: var(--set-field);
+}
 .settings label {
   display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
-  font-size: 12.5px;
+  margin-bottom: var(--set-label);
+  font-weight: 500;
+}
+/* Secondary text: hints, notes, descriptions, status. One size, one tone. */
+.settings .hint,
+.settings .scope,
+.settings .summary,
+.settings .status {
+  font-size: var(--set-small);
+  color: var(--muted);
+}
+.settings .hint {
+  margin-top: var(--set-label);
+}
+.settings .hint.warn {
+  color: var(--red);
 }
 .settings input,
 .settings select {
   width: 100%;
-  padding: 7px 10px;
+  height: var(--set-ctl);
+  padding: 0 10px;
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  font: 13px var(--ui-font);
+  border-radius: var(--set-radius);
+  font: var(--set-body) var(--ui-font);
   outline: none;
 }
 /* Own caret: the native arrow sits flush right, ignoring the padding. Two gradient halves = a down
@@ -1689,47 +1723,83 @@ body.empty #empty-hint {
   background-size: 5px 5px;
   background-repeat: no-repeat;
 }
-.settings label.check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-.settings input[type='checkbox'] {
-  width: auto;
-  margin: 0;
-  accent-color: var(--accent);
+.settings select.short {
+  width: var(--set-short);
 }
 .settings #set-shell {
-  font: 13px 'SF Mono', Menlo, monospace;
+  font: var(--set-body) 'SF Mono', Menlo, monospace;
 }
 .settings input:focus,
 .settings select:focus {
   border-color: var(--accent);
 }
+.settings input.invalid {
+  border-color: var(--red);
+}
+/* Checkbox row: box, label, its note below the label. */
+.settings label.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--set-s);
+  row-gap: 2px;
+  margin: 0;
+  font-weight: 400;
+}
+.settings label.check + label.check {
+  margin-top: var(--set-m);
+}
+.settings label.check .scope {
+  grid-column: 2;
+}
+.settings input[type='checkbox'] {
+  width: auto;
+  height: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
 .settings .swatches {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 4px;
-  margin-top: 8px;
+  margin-top: var(--set-s);
 }
 .settings .swatches span {
   height: 20px;
   border-radius: 3px;
 }
-.settings .scope {
-  margin-left: 6px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--faint);
+/* A field with a note to its right (Appearance > Window). */
+.settings .inline {
+  display: flex;
+  align-items: center;
+  gap: var(--set-m);
+}
+.settings .inline .hint {
+  margin: 0;
+}
+/* Fields side by side (Appearance > Text). */
+.settings .row {
+  display: flex;
+  gap: var(--set-field);
+}
+.settings .row input {
+  width: var(--set-num);
+}
+/* Layout row (Appearance > Layout): description, Reset and Modify (settings.ts). */
+.settings .layout-row {
+  display: flex;
+  align-items: center;
+  gap: var(--set-s);
+}
+.settings .layout-row .summary {
+  flex: 1;
+  min-width: 0;
 }
 .settings dl.about {
   display: grid;
-  grid-template-columns: 90px 1fr;
-  gap: 6px 12px;
+  grid-template-columns: var(--set-num) minmax(0, 1fr);
+  gap: var(--set-s) var(--set-field);
   margin: 0;
-  font-size: 12.5px;
 }
 .settings dl.about dt {
   color: var(--muted);
@@ -1741,109 +1811,65 @@ body.empty #empty-hint {
 .settings section[data-page='about']:focus {
   outline: none;
 }
-.settings .row {
-  display: flex;
-  gap: 16px;
-  margin-top: 12px;
-}
-.settings .row select {
-  width: 140px;
-}
-.settings .row input {
-  width: 90px;
-}
-.settings .hint.warn {
-  color: var(--red);
-}
-.settings .hint {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-}
 .settings .actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 20px;
+  gap: var(--set-s);
+  margin-top: var(--set-field);
 }
-.settings input.invalid {
-  border-color: var(--red);
+.settings .status {
+  flex: 1;
+  margin-right: var(--set-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .settings .status.error {
   color: var(--red);
   white-space: normal;
 }
-.settings .status {
-  flex: 1;
-  color: var(--faint);
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.settings .actions button {
-  padding: 6px 14px;
-  border-radius: 6px;
+/* Buttons: one family (actions, layout row, banner). Primary: Save. */
+.settings .actions button,
+.settings .layout-row button,
+.settings-banner button {
+  flex: none;
+  height: var(--set-ctl);
+  padding: 0 14px;
+  border-radius: var(--set-radius);
   border: 1px solid var(--border);
   background: transparent;
   color: var(--text);
-  font: 600 12.5px var(--ui-font);
+  font: 500 var(--set-body) var(--ui-font);
   cursor: pointer;
+}
+.settings .actions button:hover:not(:disabled),
+.settings .layout-row button:hover:not(:disabled) {
+  background: var(--fg-b);
 }
 .settings .actions button.save {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--bg);
 }
-.settings .actions button:disabled {
-  opacity: 0.45;
-  cursor: default;
+.settings .actions button.save:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 85%, var(--text));
 }
-
-/* A field with a note to its right (Appearance > Window). */
-.settings .inline {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.settings .inline select {
-  width: 160px;
-}
-.settings .inline .hint {
-  margin: 0;
-}
-/* Layout row (Appearance > Layout): description, Reset and Modify (settings.ts). */
-.settings .layout-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.settings .layout-row .summary {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-}
-.settings .layout-row button {
-  padding: 6px 14px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-  font: 600 12.5px var(--ui-font);
-  cursor: pointer;
-}
-.settings .layout-row button:hover:not(:disabled) {
-  background: var(--fg-b);
-}
+.settings .actions button:disabled,
 .settings .layout-row button:disabled {
   opacity: 0.45;
   cursor: default;
 }
-.settings .layout-row button:focus-visible {
+.settings .actions button:focus-visible,
+.settings .layout-row button:focus-visible,
+.settings-banner button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+.settings-banner button {
+  border-color: color-mix(in srgb, var(--yellow) 45%, var(--border));
+}
+.settings-banner button:hover {
+  background: color-mix(in srgb, var(--yellow) 18%, transparent);
 }
 /* Hidden while the edit layout mode runs (kept: draft, fields). */
 .settings-backdrop.away {
@@ -2057,7 +2083,7 @@ body.empty #empty-hint {
 }
 
 /* Bindings page (bindings.ts): filters fixed, the table scrolls. Binding column width: --bind-w
-   (measured from all rows, never the filtered ones). */
+   (measured from all rows, never the filtered ones). Scale: the panel's (--set-*). */
 .settings section.current[data-page='bindings'] {
   display: flex;
   flex-direction: column;
@@ -2065,8 +2091,8 @@ body.empty #empty-hint {
 }
 .settings .bind-filters {
   display: flex;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: var(--set-s);
+  margin-bottom: var(--set-m);
 }
 .settings .bind-filters input {
   flex: 1;
@@ -2080,14 +2106,14 @@ body.empty #empty-hint {
   height: 26px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--set-radius);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
 }
 .settings .bind-filters .bind-btn {
-  width: 32px;
-  height: auto;
+  width: var(--set-ctl);
+  height: var(--set-ctl);
   border-color: var(--border);
 }
 .settings .bind-btn:hover:not(:disabled) {
@@ -2115,7 +2141,7 @@ body.empty #empty-hint {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--set-radius);
   overflow: hidden;
 }
 .settings .bind-table.invalid {
@@ -2126,15 +2152,15 @@ body.empty #empty-hint {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--bind-w, 120px) 60px;
   align-items: center;
-  gap: 8px;
-  padding: 0 4px 0 10px;
+  gap: var(--set-s);
+  padding: 0 4px 0 10px; /* text 10px in, as in the fields */
 }
 .settings .bind-head {
   padding-right: calc(4px + var(--bind-sb)); /* columns line up with the rows beside their scrollbar */
-  height: 28px;
+  height: var(--set-ctl);
   border-bottom: 1px solid var(--border);
   background: var(--fg-a);
-  font-size: 11px;
+  font-size: var(--set-caps);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2167,8 +2193,7 @@ body.empty #empty-hint {
   background-color: var(--faint);
 }
 .settings .bind-row {
-  min-height: 30px;
-  font-size: 12.5px;
+  min-height: 32px;
 }
 .settings .bind-row[hidden] {
   display: none;
@@ -2186,17 +2211,18 @@ body.empty #empty-hint {
 }
 .settings .bind-row.custom .label,
 .settings .bind-row.custom .chord {
-  font-weight: 700;
+  font-weight: 600;
 }
 /* Same box for the text and its edit field: nothing moves when editing starts. */
 .settings .chord {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  padding: 3px 6px;
+  height: 24px;
+  padding: 0 6px;
   border: 1px solid transparent;
   border-radius: 5px;
-  font: 12.5px var(--ui-font);
+  font: var(--set-body) / 22px var(--ui-font);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2212,7 +2238,7 @@ body.empty #empty-hint {
   position: absolute;
   visibility: hidden;
   width: auto;
-  font-weight: 700;
+  font-weight: 600;
 }
 .settings .bind-btns {
   display: flex;

@@ -56,6 +56,13 @@
 - Only the Save button saves. Enter in a text / number field or a select: done with it, focus to the panel itself (`.settings`, keeps Escape); value kept. On a focused button Enter presses that button; capture fields: their own Enter (accept). Errors: status line (else file path), field `.invalid`, jump to its page.
 - Font list async (`queryLocalFonts`, else candidates), monospace only; fields don't wait for it.
 - Status line (`.status`, bottom left): the settings file path, or what blocks Save. Paths shown with `~` (as the banner and the startup dialog); the full path is the tooltip.
+- Look: one scale for all pages, CSS vars on `.settings` (`--set-*`, `style.css`):
+    - Spacing 4 / 6 / 8 / 12 / 16 / 24: label → control, hint 6; section title → fields 8; checkbox rows 12; fields (`.field`) 16; sections 24 (and page padding).
+    - Type: page title 15 / 600; section titles and table head 11 / 700 caps, muted; body 13 (labels 500, checkbox text 400, controls, buttons 500, nav, rows); secondary 12, muted (`.hint`, `.scope`, `.summary`, `.status`).
+    - Controls 30 px tall (inputs, selects, buttons, filter buttons); short selects (`select.short`, few options) 160 px; number fields 96 px.
+    - Buttons: one family (actions, layout row, banner); Save primary (accent fill).
+    - Checkbox rows: box, label, its note (`.scope`) below the label.
+- Size 680 × 600 (window minus 32 px at most); Appearance fits whole, font warning included.
 
 ## Appearance page
 

@@ -106,29 +106,33 @@ function build(info: SettingsInfo) {
         <section data-page="appearance">
           <h2>Appearance</h2>
           <h3>Window</h3>
-          <div class="inline">
-            <select id="set-borderless" aria-label="Window style">
+          <div class="field inline">
+            <select id="set-borderless" class="short" aria-label="Window style">
               <option value="normal">Normal</option>
               <option value="borderless">Borderless</option>
             </select>
             <span class="hint" id="set-borderless-note" hidden>Restart Tie to fully apply.</span>
           </div>
           <h3>Layout</h3>
-          <div class="layout-row">
+          <div class="field layout-row">
             <p class="summary">Move elements and create toolbars</p>
             <button id="set-layout-reset">Reset</button>
             <button id="set-layout-modify">Modify</button>
           </div>
           <h3>Colors</h3>
-          <select id="set-theme" aria-label="Theme">
-            ${Object.entries(THEMES).map(([id, t]) => `<option value="${id}">${esc(t.label)}</option>`).join('')}
-          </select>
-          <div class="swatches"></div>
+          <div class="field">
+            <select id="set-theme" aria-label="Theme">
+              ${Object.entries(THEMES).map(([id, t]) => `<option value="${id}">${esc(t.label)}</option>`).join('')}
+            </select>
+            <div class="swatches"></div>
+          </div>
           <h3>Text</h3>
-          <label for="set-font">Font</label>
-          <select id="set-font"></select>
-          <p class="hint warn" hidden>Font not installed, using fallback.</p>
-          <div class="row">
+          <div class="field">
+            <label for="set-font">Font</label>
+            <select id="set-font"></select>
+            <p class="hint warn" hidden>Font not installed, using fallback.</p>
+          </div>
+          <div class="field row">
             <div>
               <label for="set-font-size">Size</label>
               <input id="set-font-size" type="number" min="8" max="32" step="1" />
@@ -146,31 +150,35 @@ function build(info: SettingsInfo) {
         <section data-page="bindings"></section>
         <section data-page="terminal">
           <h2>Terminal</h2>
-          <label for="set-shell">Shell command</label>
-          <input id="set-shell" spellcheck="false" />
-          <p class="hint">Used for new terminals.</p>
-          <label for="set-terminal-title">Terminal title</label>
-          <select id="set-terminal-title">
-            <option value="auto">Automatic</option>
-            <option value="command">Command</option>
-            <option value="directory">Directory</option>
-          </select>
-          <p class="hint">Automatic: the title the program sets, else the command.</p>
+          <div class="field">
+            <label for="set-shell">Shell command</label>
+            <input id="set-shell" spellcheck="false" />
+            <p class="hint">Used for new terminals.</p>
+          </div>
+          <div class="field">
+            <label for="set-terminal-title">Terminal title</label>
+            <select id="set-terminal-title" class="short">
+              <option value="auto">Automatic</option>
+              <option value="command">Command</option>
+              <option value="directory">Directory</option>
+            </select>
+            <p class="hint">Automatic: the title the program sets, else the command.</p>
+          </div>
           <h3>Paste</h3>
-          <label class="check"><input id="set-warn-control" type="checkbox" /> Confirm control characters <span class="scope">pastes and drops</span></label>
-          <label class="check"><input id="set-warn-run" type="checkbox" /> Confirm pastes that would run commands <span class="scope">newlines, program without bracketed paste</span></label>
+          <label class="field check"><input id="set-warn-control" type="checkbox" /> Confirm control characters <span class="scope">pastes and drops</span></label>
+          <label class="field check"><input id="set-warn-run" type="checkbox" /> Confirm pastes that would run commands <span class="scope">newlines, program without bracketed paste</span></label>
         </section>
         <section data-page="files">
           <h2>Files</h2>
           <h3>Picker</h3>
-          <label class="check"><input id="set-gitignore" type="checkbox" /> Respect .gitignore <span class="scope">skip what git ignores when listing files</span></label>
+          <label class="field check"><input id="set-gitignore" type="checkbox" /> Respect .gitignore <span class="scope">skip what git ignores when listing files</span></label>
         </section>
         <section data-page="security">
           <h2>Security</h2>
           <h3>Control</h3>
-          <label class="check"><input id="set-allow-external" type="checkbox" /> Allow external programs to control Tie <span class="scope">processes not started in a Tie terminal: scripts, other apps</span></label>
+          <label class="field check"><input id="set-allow-external" type="checkbox" /> Allow external programs to control Tie <span class="scope">processes not started in a Tie terminal: scripts, other apps</span></label>
           <h3>Links</h3>
-          <label class="check"><input id="set-confirm-external" type="checkbox" /> Confirm before opening links in the browser <span class="scope">files, html pages, terminals</span></label>
+          <label class="field check"><input id="set-confirm-external" type="checkbox" /> Confirm before opening links in the browser <span class="scope">files, html pages, terminals</span></label>
         </section>
         <section data-page="about" tabindex="-1">
           <h2>About</h2>
