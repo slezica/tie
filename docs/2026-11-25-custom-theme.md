@@ -23,7 +23,6 @@ Open questions, in order of weight.
 
 Then: phase 2 (proposal, plan), phase 3 (roadmap here).
 
-Separate, agreed, not done: settings dropdown caret bug (see Research).
 
 # Settled
 
@@ -50,4 +49,4 @@ Separate, agreed, not done: settings dropdown caret bug (see Research).
   - Viewer tiles (markdown, text, image, hex): `color-scheme` in the frame (`viewers/runtime.ts:102`); mermaid `darkMode`.
   - Not: terminals, browser tiles, html tiles.
 - `docs/PENDING.md`: no entry found for this feature (grep on custom / theme / color scheme).
-- Caret bug: `.settings select` (`style.css:1668`) is a native select with custom padding; Chromium draws the arrow flush right. Planned fix: `appearance: none`, caret from gradients in `var(--muted)`, right padding to clear it; own commit, checked by screenshot.
+- Caret bug (fixed, separate commit): `.settings select` was a native select with custom padding; Chromium drew the arrow flush right. Now `appearance: none`, caret from gradients in `var(--muted)`, 10px from the border. Checked by screenshot, dark + light theme.

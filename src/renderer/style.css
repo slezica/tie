@@ -1675,6 +1675,20 @@ body.empty #empty-hint {
   font: 13px var(--ui-font);
   outline: none;
 }
+/* Own caret: the native arrow sits flush right, ignoring the padding. Two gradient halves = a down
+   triangle, 10px from the border like the text on the left. */
+.settings select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    right 15px center,
+    right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
 .settings label.check {
   display: flex;
   align-items: center;
