@@ -1,12 +1,13 @@
-// Settings Layout row and edit mode: summary, Modify (panel hidden, dim, indicators, labels in their components, box),
+// Settings Layout row and edit mode: description, Modify (panel hidden, dim, indicators, labels in their components, box),
 // input blocked in the mode, Done → draft (Save state, Save persists), Cancel / Escape / menu toggle,
-// panel Cancel reverts, Reset, put back → Save disabled, window resize.
+// panel Cancel reverts, Reset (confirmed), put back → Save disabled, window resize.
 import { readFileSync } from 'node:fs'
 
 export default async (ctx, h) => {
   const DEFAULT = { top: { start: [], end: [] }, bottom: { start: ['tabs'], end: ['shelf', 'templates'] }, left: { start: [], end: [] }, right: { start: [], end: [] } }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-  const summary = () => ctx.page.textContent('#set-layout-summary')
+  const summary = () => ctx.page.textContent('.layout-row .summary')
+  const TEXT = 'Move elements and create toolbars'
   const disabled = (sel) => ctx.page.$eval(sel, (e) => e.disabled)
   const inMode = () => ctx.page.$('#layout-edit').then(Boolean)
   const panelShown = () => ctx.page.isVisible('.settings')
@@ -23,9 +24,9 @@ export default async (ctx, h) => {
   await h.waitTile(ctx, b)
   const tilesBefore = (await h.list(ctx)).tiles.length
 
-  // Row: summary of the active layout; default: Reset disabled; nothing to save.
+  // Row: constant description; default: Reset disabled; nothing to save.
   await h.openSettings(ctx, 'appearance')
-  h.assert((await summary()) === 'Bottom: Tabs, Shelf, Templates', `summary: ${await summary()}`)
+  h.assert((await summary()) === TEXT, `description: ${await summary()}`)
   h.assert((await disabled('#set-layout-reset')) && (await disabled('.settings .save')), 'default layout: Reset and Save disabled')
   await ctx.shot('row')
 
@@ -102,7 +103,7 @@ export default async (ctx, h) => {
   await ctx.page.locator('#layout-edit .le-cancel').click()
   h.assert(!(await inMode()) && (await panelShown()), 'Cancel: back to the panel')
   h.assert(same(await h.mountedBars(ctx), DEFAULT), 'Cancel: layout restored')
-  h.assert((await disabled('.settings .save')) && (await summary()) === 'Bottom: Tabs, Shelf, Templates', 'Cancel: draft unchanged')
+  h.assert((await disabled('.settings .save')) && (await disabled('#set-layout-reset')), 'Cancel: draft unchanged')
 
   await h.editLayout(ctx)
   const from = await pt('#layout-edit .le-comp[data-c="templates"]')
@@ -120,7 +121,7 @@ export default async (ctx, h) => {
   await ctx.page.keyboard.press('Escape')
   h.assert(!(await inMode()) && (await panelShown()) && same(await h.mountedBars(ctx), DEFAULT), 'Escape: back, layout restored')
 
-  // Done: the mode's layout becomes the draft; summary, Reset, Save enabled.
+  // Done: the mode's layout becomes the draft; Reset, Save enabled; the description stays.
   await h.editLayout(ctx)
   await h.dragComponent(ctx, 'tabs', 'top', 'start')
   await h.dragComponent(ctx, 'templates', 'left', 'end')
@@ -128,7 +129,7 @@ export default async (ctx, h) => {
   await ctx.page.locator('#layout-edit .le-done').click()
   h.assert(!(await inMode()) && (await panelShown()), 'Done: back to the panel')
   h.assert(same(await h.mountedBars(ctx), edited), 'Done: layout kept (previewed)')
-  h.assert((await summary()) === 'Top: Tabs · Bottom: Shelf · Left: Templates', `summary: ${await summary()}`)
+  h.assert((await summary()) === TEXT, `description constant: ${await summary()}`)
   h.assert(!(await disabled('.settings .save')) && !(await disabled('#set-layout-reset')), 'Save and Reset enabled')
   h.assert(same(fileBars(), undefined) || same(fileBars(), DEFAULT), 'Done never writes the file')
   await ctx.shot('done')
@@ -164,12 +165,18 @@ export default async (ctx, h) => {
 
   // Reset: the default, previewed; enabled only off-default; Save enabled (saved is not default).
   await h.openSettings(ctx, 'appearance')
-  h.assert((await summary()) === 'Top: Tabs · Bottom: Templates · Right: Shelf', `summary of the saved layout: ${await summary()}`)
   h.assert(!(await disabled('#set-layout-reset')) && (await disabled('.settings .save')), 'saved, off-default: Reset enabled, Save disabled')
+  const offDefault = await h.mountedBars(ctx)
+  const dialog = () => ctx.page.locator('.dialog.layout-reset').count()
   await ctx.page.locator('#set-layout-reset').click()
+  h.assert((await dialog()) === 1 && same(await h.mountedBars(ctx), offDefault), 'Reset asks first: dialog, layout untouched')
+  await ctx.page.locator('.dialog.layout-reset .cancel').click()
+  h.assert((await dialog()) === 0 && same(await h.mountedBars(ctx), offDefault) && !(await disabled('#set-layout-reset')) && (await disabled('.settings .save')), 'Reset cancelled: nothing changes')
+  await ctx.page.locator('#set-layout-reset').click()
+  await ctx.page.locator('.dialog.layout-reset .confirm').click()
   h.assert(same(await h.mountedBars(ctx), DEFAULT), 'Reset: default previewed')
+  h.assert(await ctx.page.$eval('#set-layout-modify', (e) => e === document.activeElement), 'Reset: focus on Modify')
   h.assert((await disabled('#set-layout-reset')) && !(await disabled('.settings .save')), 'Reset: disabled now, Save enabled')
-  h.assert((await summary()) === 'Bottom: Tabs, Shelf, Templates', 'Reset: summary')
 
   // The menu's settings toggle (cmd+,) while in the mode: the mode's Cancel, then the panel's.
   await h.editLayout(ctx)

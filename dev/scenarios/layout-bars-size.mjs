@@ -127,6 +127,7 @@ export default async (ctx, h) => {
   await ctx.page.locator('#layout-edit .le-cancel').click()
   await ctx.page.waitForSelector('#layout-edit', { state: 'detached' })
   await ctx.page.locator('#set-layout-reset').click()
+  await ctx.page.locator('.dialog.layout-reset .confirm').click()
   await ctx.page.locator('.settings .save').click()
   await ctx.page.waitForSelector('.settings', { state: 'detached' })
   await h.waitFor(ctx, async () => (await h.barOf(ctx, 'tabs')).bar === 'bottom', 'layout reset to the default')

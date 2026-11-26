@@ -57,14 +57,19 @@
 - Font list async (`queryLocalFonts`, else candidates), monospace only; fields don't wait for it.
 - Status line (`.status`, bottom left): the settings file path, or what blocks Save. Paths shown with `~` (as the banner and the startup dialog); the full path is the tooltip.
 
-## Layout row (Appearance > Window)
+## Appearance page
 
-- `.layout-row`: title "Layout", summary below (`#set-layout-summary`), buttons `Reset` (`#set-layout-reset`), `Modify` (`#set-layout-modify`).
-- Summary (`barsSummary`, `core/bars.ts`): each bar in use, its components in visual order: `Bottom: Tabs, Shelf, Templates`; `Top: Tabs · Left: Shelf, Templates`. From the draft.
+- Sections, in order: Window, Layout, Colors, Text. Titles only (no side notes).
+- Window: select `#set-borderless` (`Normal` | `Borderless`); the note `#set-borderless-note` ("Restart Tie to fully apply.") to its right while the value differs from the active setting (corners: "Window" below).
+- Colors: theme select `#set-theme` (no label), swatches below.
+
+## Layout row (Appearance > Layout)
+
+- `.layout-row`: constant description "Move elements and create toolbars" (`.summary`), buttons `Reset` (`#set-layout-reset`), `Modify` (`#set-layout-modify`).
 - The layout is a draft value like the theme: previewed live, in `patch()`, compared in `dirty()`, persisted by Save, reverted by Cancel.
-- `Reset`: draft layout := `defaultBars()`, previewed. Disabled when the draft already is the default.
+- `Reset`: asks first (`confirmDialog`, `.dialog.layout-reset`: "Reset layout?", Cancel / Reset); confirmed: draft layout := `defaultBars()`, previewed. Focus then on `Modify`. Disabled when the draft already is the default.
 - `Modify`: the edit layout mode (`LAYOUT.md` "Edit mode"). The panel hides (`.settings-backdrop.away`; draft and fields kept) and returns on:
-    - `Done`: the mode's layout becomes the draft (previewed, summary and Save state refreshed).
+    - `Done`: the mode's layout becomes the draft (previewed, Reset and Save state refreshed).
     - `Cancel` / Escape: the draft unchanged, re-applied (the layout as when the mode opened).
     - Focus back on `Modify`.
 - The mode never writes the file. Only Save does.

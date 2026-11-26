@@ -1648,7 +1648,7 @@ body.empty #empty-hint {
   font-weight: 600;
 }
 .settings h3 {
-  margin: 18px 0 10px;
+  margin: 24px 0 10px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1710,11 +1710,11 @@ body.empty #empty-hint {
 .settings .swatches {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  gap: 3px;
+  gap: 4px;
   margin-top: 8px;
 }
 .settings .swatches span {
-  height: 12px;
+  height: 20px;
   border-radius: 3px;
 }
 .settings .scope {
@@ -1800,23 +1800,28 @@ body.empty #empty-hint {
   cursor: default;
 }
 
-/* Layout row (Appearance > Window): title and summary, Reset and Modify (settings.ts). */
+/* A field with a note to its right (Appearance > Window). */
+.settings .inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.settings .inline select {
+  width: 160px;
+}
+.settings .inline .hint {
+  margin: 0;
+}
+/* Layout row (Appearance > Layout): description, Reset and Modify (settings.ts). */
 .settings .layout-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
-}
-.settings .layout-row .text {
-  flex: 1;
-  min-width: 0;
-}
-.settings .layout-row .title {
-  font-weight: 600;
-  font-size: 12.5px;
 }
 .settings .layout-row .summary {
-  margin: 4px 0 0;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   color: var(--muted);
   font-size: 12px;
 }

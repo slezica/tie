@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { defaultBars, validBars, cleanBars, migrateToolbar, placeOf, barOf, barItems, barEmpty, isVertical, dropComponent, sameBars, moveComponent, barsSummary, barRects, barZones, barAt, gravityAt, indexAt, type Bars } from './bars'
+import { defaultBars, validBars, cleanBars, migrateToolbar, placeOf, barOf, barItems, barEmpty, isVertical, dropComponent, sameBars, moveComponent, barRects, barZones, barAt, gravityAt, indexAt, type Bars } from './bars'
 
 const sz = (h: number, v: number) => ({ top: h, bottom: h, left: v, right: v })
 const layout = (patch: Partial<Bars>): Bars => ({ top: { start: [], end: [] }, bottom: { start: [], end: [] }, left: { start: [], end: [] }, right: { start: [], end: [] }, ...patch })
@@ -108,10 +108,6 @@ describe('edit mode (S33 to S36)', () => {
     expect(moveComponent(a, 'shelf', 'bottom', 'end', 0)).toEqual(a) // back where it was
     expect(a).toEqual(defaultBars())
     expect(validBars(moveComponent(a, 'shelf', 'right', 'end', 0))).toBe(true)
-  })
-  it('barsSummary: per bar in use, components in visual order', () => {
-    expect(barsSummary(defaultBars())).toBe('Bottom: Tabs, Shelf, Templates')
-    expect(barsSummary(layout({ top: { start: [], end: ['tabs'] }, left: { start: ['templates'], end: ['shelf'] } }))).toBe('Top: Tabs · Left: Templates, Shelf')
   })
   it('barRects: top / bottom full width, sides between the bars that exist (S9)', () => {
     const r = barRects(1000, 700, 28, sz(40, 160), (b) => b === 'bottom')

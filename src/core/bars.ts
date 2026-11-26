@@ -122,14 +122,6 @@ export function moveComponent(bars: Bars, c: Component, bar: Bar, gravity: Gravi
 }
 
 export const COMPONENT_LABELS: Record<Component, string> = { tabs: 'Tabs', shelf: 'Shelf', templates: 'Templates' }
-const BAR_LABELS: Record<Bar, string> = { top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' }
-
-// Settings row summary: per bar that holds something, its components in visual order.
-// "Bottom: Tabs, Shelf, Templates"; "Top: Tabs · Left: Shelf, Templates".
-export const barsSummary = (bars: Bars) =>
-  BARS.filter((b) => !barEmpty(bars, b))
-    .map((b) => `${BAR_LABELS[b]}: ${barItems(bars, b).map((c) => COMPONENT_LABELS[c]).join(', ')}`)
-    .join(' · ')
 
 export interface BarRect {
   x: number

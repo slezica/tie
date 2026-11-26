@@ -9,8 +9,8 @@ import { applyAppearance, appearance, fontInstalled, monospaceFonts } from './ap
 import { applyPrefs } from './prefs'
 import { bindingsPage } from './bindings'
 import { tildePath } from './tabs'
-import { choiceDialog, infoDialog } from './dialog'
-import { barsSummary, defaultBars, sameBars, type Bars } from '@core/bars'
+import { choiceDialog, confirmDialog, infoDialog } from './dialog'
+import { defaultBars, sameBars, type Bars } from '@core/bars'
 import { editLayout, abortLayoutEdit } from './layoutedit'
 
 let panel: HTMLElement | null = null
@@ -105,24 +105,26 @@ function build(info: SettingsInfo) {
       <div class="pages">
         <section data-page="appearance">
           <h2>Appearance</h2>
-          <h3>Colors</h3>
-          <label for="set-theme">Theme</label>
-          <select id="set-theme">
-            ${Object.entries(THEMES).map(([id, t]) => `<option value="${id}">${esc(t.label)}</option>`).join('')}
-          </select>
-          <div class="swatches"></div>
           <h3>Window</h3>
-          <label class="check"><input id="set-borderless" type="checkbox" /> Borderless <span class="scope">no window controls, square corners</span></label>
-          <p class="hint">Corners change on next launch.</p>
+          <div class="inline">
+            <select id="set-borderless" aria-label="Window style">
+              <option value="normal">Normal</option>
+              <option value="borderless">Borderless</option>
+            </select>
+            <span class="hint" id="set-borderless-note" hidden>Restart Tie to fully apply.</span>
+          </div>
+          <h3>Layout</h3>
           <div class="layout-row">
-            <div class="text">
-              <div class="title">Layout <span class="scope">tabs, shelf, templates</span></div>
-              <p class="summary" id="set-layout-summary"></p>
-            </div>
+            <p class="summary">Move elements and create toolbars</p>
             <button id="set-layout-reset">Reset</button>
             <button id="set-layout-modify">Modify</button>
           </div>
-          <h3>Text <span class="scope">inside tiles</span></h3>
+          <h3>Colors</h3>
+          <select id="set-theme" aria-label="Theme">
+            ${Object.entries(THEMES).map(([id, t]) => `<option value="${id}">${esc(t.label)}</option>`).join('')}
+          </select>
+          <div class="swatches"></div>
+          <h3>Text</h3>
           <label for="set-font">Font</label>
           <select id="set-font"></select>
           <p class="hint warn" hidden>Font not installed, using fallback.</p>
@@ -192,7 +194,8 @@ function build(info: SettingsInfo) {
   const lineHeight = $<HTMLInputElement>('#set-line-height')
   const font = $<HTMLSelectElement>('#set-font')
   const cellWidth = $<HTMLInputElement>('#set-cell-width')
-  const borderless = $<HTMLInputElement>('#set-borderless')
+  const borderless = $<HTMLSelectElement>('#set-borderless')
+  const isBorderless = () => borderless.value === 'borderless'
   const fontSize = $<HTMLInputElement>('#set-font-size')
   const shell = $<HTMLInputElement>('#set-shell')
   const terminalTitle = $<HTMLSelectElement>('#set-terminal-title')
@@ -219,7 +222,7 @@ function build(info: SettingsInfo) {
   fillFonts([])
   monospaceFonts().then((fonts) => panel && fillFonts(fonts))
   cellWidth.value = String(settings.cellWidth)
-  borderless.checked = settings.borderless
+  borderless.value = settings.borderless ? 'borderless' : 'normal'
   fontSize.value = String(settings.fontSize)
   shell.value = settings.shell
   terminalTitle.value = settings.terminalTitle
@@ -233,7 +236,6 @@ function build(info: SettingsInfo) {
   let layout: Bars = settings.bars
   const layoutReset = $<HTMLButtonElement>('#set-layout-reset')
   const layoutRow = () => {
-    $('#set-layout-summary').textContent = barsSummary(layout)
     layoutReset.disabled = sameBars(layout, defaultBars())
   }
   layoutRow()
@@ -249,7 +251,7 @@ function build(info: SettingsInfo) {
     fontFamily: font.value.trim(),
     fontSize: Math.min(32, Math.max(8, Number(fontSize.value) || 12)),
     cellWidth: Math.min(150, Math.max(70, Number(cellWidth.value) || 100)),
-    borderless: borderless.checked,
+    borderless: isBorderless(),
     terminalTitle: terminalTitle.value as Settings['terminalTitle'],
     warnPasteControl: warnControl.checked,
     warnPasteRun: warnRun.checked,
@@ -262,7 +264,9 @@ function build(info: SettingsInfo) {
     swatches()
     $('.warn').hidden = fontInstalled(font.value.trim())
     applyAppearance({ ...saved, ...draft() })
-    tie.settings.previewBorderless(borderless.checked)
+    tie.settings.previewBorderless(isBorderless())
+    // Square corners need a frameless window, made at launch (SETTINGS.md "Window").
+    $('#set-borderless-note').hidden = isBorderless() === settings.borderless
   }
   themeSel.addEventListener('change', preview)
   for (const el of [lineHeight, font, fontSize, cellWidth, borderless]) el.addEventListener('input', preview)
@@ -273,7 +277,7 @@ function build(info: SettingsInfo) {
     panel!.querySelectorAll<HTMLElement>('[data-page]').forEach((el) => el.classList.toggle('current', el.dataset.page === p))
     if (p === 'bindings') return bindings.focus()
     if (p === 'about') return $('section[data-page="about"]').focus() // nothing to edit: keys stay in the panel
-    ;(p === 'terminal' ? shell : p === 'files' ? gitignore : p === 'security' ? allowExternal : themeSel).focus()
+    ;(p === 'terminal' ? shell : p === 'files' ? gitignore : p === 'security' ? allowExternal : borderless).focus()
   }
   panel.querySelectorAll<HTMLElement>('nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.page!)))
 
@@ -360,7 +364,7 @@ function build(info: SettingsInfo) {
     remove()
     build(info)
   })
-  // Layout row: Reset = the default layout (previewed); Modify = the edit mode, the panel hidden
+  // Layout row: Reset = the default layout (asked first, then previewed); Modify = the edit mode, the panel hidden
   // (kept: draft and fields) until Done (its layout becomes the draft) or Cancel / Escape (unchanged).
   const setLayout = (b: Bars) => {
     layout = b
@@ -368,7 +372,14 @@ function build(info: SettingsInfo) {
     preview()
     refreshSave()
   }
-  layoutReset.addEventListener('click', () => setLayout(defaultBars()))
+  layoutReset.addEventListener('click', async () => {
+    const note = document.createElement('p')
+    note.textContent = 'Tabs, shelf and templates go back to the bottom bar. Bar sizes stay.'
+    const ok = await confirmDialog({ cls: 'layout-reset', title: 'Reset layout?', body: [note], confirm: 'Reset' })
+    if (!panel) return
+    if (ok) setLayout(defaultBars())
+    $('#set-layout-modify').focus() // the dialog's refocus() went to the active tile; Reset may be disabled now
+  })
   $('#set-layout-modify').addEventListener('click', () => {
     panel!.classList.add('away')
     editLayout((result) => {

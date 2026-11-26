@@ -64,8 +64,12 @@ export default async (ctx, h) => {
   // The toolbar select is gone (layout by file until the editor); the next Save drops `toolbar`.
   await h.openSettings(ctx, 'appearance')
   h.assert((await page.locator('#set-toolbar').count()) === 0, 'no toolbar select in the panel')
-  await page.locator('#set-borderless').check()
-  await page.locator('#set-borderless').uncheck()
+  const note = () => page.isVisible('#set-borderless-note')
+  h.assert(!(await note()), 'window style as saved: no restart note')
+  await page.selectOption('#set-borderless', 'borderless')
+  h.assert(await note(), 'window style changed: restart note')
+  await page.selectOption('#set-borderless', 'normal')
+  h.assert(!(await note()), 'window style put back: note gone')
   h.assert(await page.locator('.save').isDisabled(), 'layout not part of the panel: nothing to save')
   await page.locator('#set-gitignore').evaluate((e) => e.click()) // any change, to Save
   await page.locator('.save').click()
