@@ -4,11 +4,11 @@
 
 1. Html dynamic pages: not supported (static only, decision 2026-10-21; option B of the security review). Revisit if real use needs sandboxed JS with no network; the alternative is a local server + browser tile.
 2. Settings panel review: five pages (Appearance, Bindings, Terminal, Files, Security); structure, naming and scopes deserve a pass before more settings land.
-3. Done 2026-11-18: key bindings editable in the settings panel (`SETTINGS.md` "Bindings page", record `2026-11-16-configurable-bindings.md`).
+3. Done 2026-11-18: key bindings editable in the settings panel (`SETTINGS.md` "Bindings page", record `journal/2026-11-16-configurable-bindings.md`).
 40. Bindings on non-US layouts: untested (key names come from Electron's `input.key`: letters, `+` as its own key, dead keys). Not pressing.
 4. Exit dialog checkbox: restore tabs + layout on next launch. Variants and trade-offs to analyze first (terminal state, content tiles, scrollback).
 5. Review feature, binding and menu discoverability.
-42. Icon set for tabs: a default glyph per tab (none today unless the user sets one). Needed for icon-only tabs in narrow vertical bars (`2026-11-19-configurable-toolbars.md` D4).
+42. Icon set for tabs: a default glyph per tab (none today unless the user sets one). Needed for icon-only tabs in narrow vertical bars (`journal/2026-11-19-configurable-toolbars.md` D4).
 
 ## Alerts
 
@@ -20,10 +20,10 @@
 
 ## Tiles
 
-9. Done 2026-11-13: root = the context tile's cwd when it holds the file (`DIRECTORIES.md` 5, record `2026-11-13-content-roots.md`).
+9. Done 2026-11-13: root = the context tile's cwd when it holds the file (`DIRECTORIES.md` 5, record `journal/2026-11-13-content-roots.md`).
 10. Markdown: scroll lost on back/forward to a file under another root (the frame reloads with a new token → top; same root: kept). A viewer reload already restores the last reported scroll (`scrolled`). Left: a per-path scroll map in the host (`fileview.ts`).
 11. Markdown: outline, search (`MARKDOWN.md`: none by design so far).
-12. Terminal block/box chars show row gaps (QR codes): DOM renderer uses font glyphs. Undecided whether to fix now; options in `2026-10-24-terminal-block-glyphs.md`.
+12. Terminal block/box chars show row gaps (QR codes): DOM renderer uses font glyphs. Undecided whether to fix now; options in `journal/2026-10-24-terminal-block-glyphs.md`.
 39. Terminal images: sixel / iTerm inline images (`qr -render sixel`, `imgcat`) not rendered (no decoder). Needs `@xterm/addon-image` (0.9.0 stable, 0.10 beta); its worker + canvas need checking against the renderer choice (12) and `SECURITY.md` (payload caps). Independent of the glyph fix.
 
 ## CLI
@@ -42,7 +42,7 @@
 19. Per-tile capabilities (shell without pty power): terminals as `<webview>`s with their own preload, not `nodeIntegrationInSubFrames`.
 20. OS drag entering straight over a content frame goes to the frame (it can read dropped files; no way out but `openLink`). Mitigated: `body.os-drag` shield once the drag is over the shell; viewers refuse drops.
 21. Gesture rule = frame focused, not a fresh user activation: once the user clicked into a frame, script in it may post gesture verbs until focus leaves (scripts can't focus the frame by themselves: Blink policy, `SECURITY.md`; they may re-focus it within Chromium's transient activation window after a click). Today no untrusted script runs in a content frame (viewers are Tie's; html pages static, `SECURITY.md` "Html static"); matters again with html dynamic pages (1). Option: transient activation on the UI side too (main can't see input routed into out-of-process frames; a trusted signal would need the viewer or a different mechanism).
-22. Done 2026-11-13: roots = the context cwd (html too), `--root` for file tiles, `/` asks (record `2026-11-13-content-roots.md`).
+22. Done 2026-11-13: roots = the context cwd (html too), `--root` for file tiles, `/` asks (record `journal/2026-11-13-content-roots.md`).
 23. Sandbox as a Tie feature (to discuss): Tie launches agents / commands in a sandbox (seatbelt profile, container) and brokers the socket; then per-tile tokens, ownership scoping and prompts (never / once / always) become the broker's policy rather than theatre. Research first: microsoft/mxc, `sandbox-exec` profiles as Claude Code and Codex use them, Apple Containerization, what agents expect.
 24. Html: persistent storage per file (opt-in; today in memory, per open), range requests (media seeking), subfolder watch.
 
@@ -65,7 +65,7 @@
 
 ## Directories
 
-34. Done 2026-11-01: `docs/DIRECTORIES.md`, record `2026-10-30-working-directories.md` (cwd on every tile, inherited from the context tile).
+34. Done 2026-11-01: `docs/DIRECTORIES.md`, record `journal/2026-10-30-working-directories.md` (cwd on every tile, inherited from the context tile).
 35. TCC prompts (2026-10-30): every `tie-dev install` changes Tie.app's cdhash, invalidating its TCC records; the next `sec-browser-session` (mic) and picker walks into protected folders prompt again, and prompts can hide behind windows. Options: a stable signing identity (Developer ID or a self-signed certificate in the keychain: same code requirement across builds), or the harness launching from a plain terminal so prompts land on the dev Electron.app. HARNESS.md "macOS permission prompts". May no longer apply to harness runs from a Tie terminal (37).
 
 ## Layout

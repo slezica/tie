@@ -1,7 +1,7 @@
 // File picker (the file template, cmd+O): one line holding a path, fuzzy suggestions under it.
 // Prefix (up to the last `/`) = the directory walked (main `doc:walk`, streamed); query (the rest)
 // ranked over everything the walk found (`@core/picker`). Modal (`.dialog-backdrop`: shortcuts
-// suspended, keys.ts). docs/2026-10-30-file-picker.md, INPUT.md "File picker".
+// suspended, keys.ts). journal/2026-10-30-file-picker.md, INPUT.md "File picker".
 import { tie, debug } from './state'
 import { refocus } from './ops'
 import { prefs } from './prefs'

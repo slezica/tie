@@ -29,7 +29,7 @@ Idempotent:
 
 ## Install while running
 
-Why: Electron spawns helpers (renderers, GPU, utility) from the bundle path lazily; a bundle replaced under a running Tie makes it spawn new-version helpers, or get killed (code pages). Record: `2026-11-01-install-while-running.md`.
+Why: Electron spawns helpers (renderers, GPU, utility) from the bundle path lazily; a bundle replaced under a running Tie makes it spawn new-version helpers, or get killed (code pages). Record: `journal/2026-11-01-install-while-running.md`.
 
 - Stage: `install` while the installed copy runs copies the package to `<state dir>/staged/Tie.app` (`~/.config/tie` or `$XDG_CONFIG_HOME/tie`), then writes `staged/target` (the bundle it replaces; last = stage complete). "staged …: takes effect at the next launch of Tie". Same fingerprint and target as the stage: "already staged". A newer package replaces the stage.
 - Swap at launch (`main/update.ts` `applyStaged`, first thing in main, before the single-instance lock): packaged builds only; only the bundle named by `target` (resolved paths: never `out/package`, smoke or harness copies); stage a real directory owned by the user, with `Contents/MacOS/Tie` and `Resources/fingerprint`; fingerprint differs from the running bundle's (equal: stage removed); no other process runs this bundle's executable (another instance, the CLI: the swap waits for a later launch). Then: bundle → `Tie.app.old`, stage → bundle (rename; across volumes `ditto` + remove), stage dir and `.old` removed, `app.relaunch()`, `app.exit(0)`.

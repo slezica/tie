@@ -47,7 +47,7 @@ function walk(root: string, opts: Partial<WalkOpts> = {}): Promise<{ paths: stri
   })
 }
 
-// The research fixture (docs/2026-10-30-file-picker.md "Research"): git ls-files --cached --others
+// The research fixture (journal/2026-10-30-file-picker.md "Research"): git ls-files --cached --others
 // --exclude-standard lists exactly these files.
 const FIXTURE = {
   '.git/info/exclude': 'excluded.txt\n',

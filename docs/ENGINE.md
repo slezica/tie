@@ -96,7 +96,7 @@ Security rows with their own guard and test live in `SECURITY.md` "Guards"; here
 |---|---|---|---|---|
 | The macOS spawn path is `pty_posix_spawn` in `src/unix/pty.cc` with a local `posix_spawnattr_t attrs` | `patches/node-pty+1.1.0.patch` (disclaim) | scenario `sec-disclaim`; `patch-package` fails on a changed hunk | security: terminal children prompt as Tie | node-pty any |
 | `kill()` sends SIGHUP to the shell pid only; the shell hangs up its jobs; the kernel hangs up the session when the master closes at exit | close, `killAll` (SIGKILL after 1.5 s) | scenario `close-busy` (busy command killed with its tab), `quit` (HUP-trapping tile: only `killAll` ends it); source `lib/unixTerminal.js` | Leaked processes | node-pty any, macOS |
-| Callbacks into a torn-down JS env (quit with live ptys), or a throw inside a callback, abort the process | `killAll` before exit; never throw in callbacks | by hand (`2026-10-09-electron-crash-on-quit.md`) | — | node-pty any, Electron major |
+| Callbacks into a torn-down JS env (quit with live ptys), or a throw inside a callback, abort the process | `killAll` before exit; never throw in callbacks | by hand (`journal/2026-10-09-electron-crash-on-quit.md`) | — | node-pty any, Electron major |
 | `spawn-helper` and the native module must be real files (unpacked from asar) | `electron-builder.yml` | by hand (`PACKAGING.md` "Bundle") | Terminals fail in packages | node-pty any |
 
 ## Markdown pipeline (markdown-it 15.0.2, DOMPurify 3.4.17, morphdom 2.7.8)
@@ -126,12 +126,12 @@ Security rows with their own guard and test live in `SECURITY.md` "Guards"; here
 | Socket peer: `LOCAL_PEERPID`, `LOCAL_PEERCRED` on the fd; Node's private `net.Socket._handle.fd` exposes it (absent: every caller external, fail-closed) | `socket.ts`, `native/peer` | scenario `sec-socket`, `sec-socket-external` (terminal allowed) | Tile callers refused (fail-closed) | macOS major, Electron major (Node) |
 | `proc_listchildpids` returns a count of pids (libproc divides `proc_listpids` bytes), direct children only (`PROC_PPID_ONLY`); `proc_pidinfo` `PROC_PIDTBSDINFO` gives the ppid | busy terminals, lineage | scenario `close-busy`, `sec-busy`, `sec-socket`; source xnu `libsyscall/wrappers/libproc/libproc.c` (main) | Busy misread; lineage broken | macOS major |
 | Shell plugins that keep a child (async prompt workers) make a shell always busy | `TERMINALS.md` "Busy" | none | — | — |
-| `-ApplePersistenceIgnoreState YES` skips the "reopen windows?" prompt that blocks launch after a crash | `tie-dev start`, fresh instances | by hand (`2026-10-09-electron-crash-on-quit.md`) | Harness launches hang after crashes | macOS major |
+| `-ApplePersistenceIgnoreState YES` skips the "reopen windows?" prompt that blocks launch after a crash | `tie-dev start`, fresh instances | by hand (`journal/2026-10-09-electron-crash-on-quit.md`) | Harness launches hang after crashes | macOS major |
 | `ApplePressAndHoldEnabled` in the registration domain turns the accent picker off; the app domain beats it | `main/index.ts` | scenario `keys` (registration only); picker by hand | Held keys show the picker | macOS major |
 | An ad-hoc signature is a new identity per build: Keychain "Tie Safe Storage" asks again; TCC grants stop matching; `use-mock-keychain` avoids the Keychain | `PACKAGING.md` "Signing", `HARNESS.md` | by hand | — | macOS major |
 | Alt composes characters (`Alt+D` → `∂`); `input.code` names the physical key | chords (`INPUT.md`) | scenario `settings-bindings` (Alt+A seen as `KeyA`) | Alt chords misnamed | macOS, Electron major |
 | FSEvents misses changes right after a watch starts | backstop poll (`MARKDOWN.md` "Watching") | by hand | — | macOS major |
-| A read under a TCC-protected folder can block until the prompt is answered (holds a libuv thread) | picker walk fences (`main/walk.ts`) | by hand (`2026-10-30-file-picker.md` "Research") | — | macOS major |
+| A read under a TCC-protected folder can block until the prompt is answered (holds a libuv thread) | picker walk fences (`main/walk.ts`) | by hand (`journal/2026-10-30-file-picker.md` "Research") | — | macOS major |
 
 ## Harness (Playwright 1.63.0, CDP)
 

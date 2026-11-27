@@ -82,7 +82,7 @@ Vertical bars (left / right, S14, S15): one item per row, never side by side. Th
 
 ## Selection
 
-`cmd+click` items to act on several shelved tiles at once. Record: `docs/2026-11-17-shelf-multi-select.md`.
+`cmd+click` items to act on several shelved tiles at once. Record: `journal/2026-11-17-shelf-multi-select.md`.
 
 - Model: `Space.selected: Set<id>` (`S.selected`), shelved tiles of that space only. `selection()`: in shelf order (every group action's order).
 - `cmd+click` (`toggleSelected`, `ops.ts`; the press's `metaKey`, the click arrives via `startDrag`): in, or out. Selecting: nothing active (keys go nowhere, `refocus` blurs), a hover reveal is dismissed; the clicked tile is never shown. A pinned tile stays pinned (shown, unfocused) and isn't pulled in; it can be `cmd+click`ed in like any item. Toggling the last one out: `focusNext`.

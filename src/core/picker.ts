@@ -1,6 +1,6 @@
 // Fuzzy path matching for the file picker: fzf v1 (first greedy window, shrunk backwards) scored with
 // fzf's path-scheme constants; smart case, NFC, space-separated AND terms; top-K ranking with a depth
-// tiebreak. Pure (renderer). docs/2026-10-30-file-picker.md ("Components", "Research").
+// tiebreak. Pure (renderer). journal/2026-10-30-file-picker.md ("Components", "Research").
 
 export const SCORE_MATCH = 16
 export const GAP_START = -3

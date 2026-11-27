@@ -1,6 +1,6 @@
 # Directories
 
-Where tiles start, what they inherit, what their titles show, what content frames may read. Records: `2026-10-30-working-directories.md`, `2026-11-13-content-roots.md`.
+Where tiles start, what they inherit, what their titles show, what content frames may read. Records: `journal/2026-10-30-working-directories.md`, `journal/2026-11-13-content-roots.md`.
 
 ## Principles
 

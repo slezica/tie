@@ -1,6 +1,6 @@
 # 2026-10-17 Security review
 
-Full pass over Tie's security seams: code read (main, core, preload, frame host, kinds, viewers, packaging), Electron defaults checked, harness probes for focus and input routing. Rich report with every issue (where, threat model, exploit, impact, why it stays): `docs/2026-10-17-security-report.html` (open it in Tie: `tie open docs/2026-10-17-security-report.html`).
+Full pass over Tie's security seams: code read (main, core, preload, frame host, kinds, viewers, packaging), Electron defaults checked, harness probes for focus and input routing. Rich report with every issue (where, threat model, exploit, impact, why it stays): `journal/2026-10-17-security-report.html` (open it in Tie: `tie open journal/2026-10-17-security-report.html`).
 
 # Settled
 

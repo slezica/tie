@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ptydump: snapshot everything relevant to a pty wedge (docs/2026-10-21-pty-wedge.md) for later analysis.
+# ptydump: snapshot everything relevant to a pty wedge (journal/2026-10-21-pty-wedge.md) for later analysis.
 # Every step is time-boxed: on a wedged machine ps/lsof/openpty/stat block forever (uninterruptibly),
 # so a probe that hangs is itself a finding; it's left behind (unkillable) and reported.
 set -uo pipefail

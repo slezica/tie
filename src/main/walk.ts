@@ -1,5 +1,5 @@
 // Directory walk for the file picker: streaming BFS, gitignore-aware, bounded. No Electron imports:
-// unit-tested on real directories (walk.test.ts). Design + research: docs/2026-10-30-file-picker.md
+// unit-tested on real directories (walk.test.ts). Design + research: journal/2026-10-30-file-picker.md
 // ("Components", "Research").
 //
 // - BFS on readdir({withFileTypes}), 16 reads in flight. Paths relative to the root, POSIX, dirs

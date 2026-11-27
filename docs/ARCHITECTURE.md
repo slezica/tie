@@ -60,7 +60,7 @@ Other env (main):
 - Confirmed (`app:quit` → `quitNow`) or unasked (background, UI not up: booting, reloading, crashed; no window): `before-quit` proceeds: remove socket + info file, `pty.killAll()` (SIGKILL after 1.5 s), `app.exit(0)`.
 - A visible instance under SIGTERM shows the question (a second signal: Electron exits). `tie-dev stop`: the UI's own `tie.quit()` over the debugging port (`lib.mjs` `quitInstance`), else SIGTERM.
 - Page (re)load (e.g. HMR) kills all ptys, forgets content tokens, closes docs (watchers) and stops picker walks: fresh UI has no tiles. On `did-navigate` (committed), so blocked navigations don't.
-- Why: node-pty callbacks into a torn-down JS env abort the process (`2026-10-09-electron-crash-on-quit.md`).
+- Why: node-pty callbacks into a torn-down JS env abort the process (`journal/2026-10-09-electron-crash-on-quit.md`).
 
 ## Build
 

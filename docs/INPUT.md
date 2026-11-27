@@ -109,7 +109,7 @@ Defaults below; setting `bindings` overrides them per action (`SETTINGS.md`).
 
 ## File picker (`renderer/picker.ts`)
 
-`pickPath(startDir)`: the `file` template's dialog (drops, tabs, shelf, cmd+O; `templateOpts`). Record: `2026-10-30-file-picker.md`.
+`pickPath(startDir)`: the `file` template's dialog (drops, tabs, shelf, cmd+O; `templateOpts`). Record: `journal/2026-10-30-file-picker.md`.
 
 - One line: the full path. Initial: start dir, `~`-abbreviated, trailing `/`, caret at the end. Prefix = up to the last `/` (`~` / `~/` → home: the only token; lexically normalized; no `/` → under `/`); query = the rest (`@core/picker` `parseLine`).
 - Prefix dir changed → new walk (`doc:walk`, new `gen`, previous stopped); same dir → re-rank the held list. Rows: top 8 (`rank` / `merge`), relative to the prefix, dirs with `/`, matched chars `<mark>`, parent part dimmed. Top row selected.

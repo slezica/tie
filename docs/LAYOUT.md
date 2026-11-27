@@ -92,7 +92,7 @@
 
 ## Bars
 
-Window chrome around the board (`renderer/bars.ts`, rules `core/bars.ts`; design: `2026-11-19-configurable-toolbars.md`).
+Window chrome around the board (`renderer/bars.ts`, rules `core/bars.ts`; design: `journal/2026-11-19-configurable-toolbars.md`).
 
 - Title strip `#titlebar`: the system traffic lights only, never Tie UI. `--strip-h` 28 px; 0 with `borderless`. Drags the window.
 - Four bars `#bar-top`, `#bar-bottom`, `#bar-left`, `#bar-right` (`.bar.h` / `.bar.v`).

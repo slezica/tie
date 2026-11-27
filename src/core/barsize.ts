@@ -1,4 +1,4 @@
-// Bar sizes (docs/2026-11-19-configurable-toolbars.md S19 to S24; LAYOUT.md "Bar sizes"): each bar's
+// Bar sizes (journal/2026-11-19-configurable-toolbars.md S19 to S24; LAYOUT.md "Bar sizes"): each bar's
 // thickness (top / bottom: height; left / right: width), its limits, how content scales with it, and
 // the UI state file that keeps it (`<stateDir>/<instance>.ui.json`). Pure rules. Users: main
 // (uistate.ts: the file), renderer (barsize.ts: edges, CSS vars).

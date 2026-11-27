@@ -1,6 +1,6 @@
 // A content tile hidden before its handshake ends still loads: a frame that isn't painting gets
 // no rAF (Chromium), so the viewer's `ready` also has a timer (runtime.ts READY_FALLBACK_MS, the
-// html bootstrap). Before: "Content did not load" after 5 s (docs/2026-11-20-content-did-not-load.md).
+// html bootstrap). Before: "Content did not load" after 5 s (journal/2026-11-20-content-did-not-load.md).
 // Hidden at the worst time: on the frame's `load` (the host posts the handshake in that event), as
 // a tab switch landing there would (display:none, render.ts). A real switch can't be timed.
 // A hidden window: `content-hidden-window`.

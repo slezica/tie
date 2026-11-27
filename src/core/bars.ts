@@ -1,4 +1,4 @@
-// Bars layout (docs/2026-11-19-configurable-toolbars.md): four bars, three components, each in one
+// Bars layout (journal/2026-11-19-configurable-toolbars.md): four bars, three components, each in one
 // bar at one end (gravity), in order. Pure rules: shape, default, validity, migration of the old
 // `toolbar` setting, lookups, the nearest-component drop rule. Users: core/settings, renderer/bars.
 

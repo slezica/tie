@@ -1,5 +1,5 @@
 // Live file watching for viewer tiles (markdown). No Electron imports: unit-tested on real files.
-// Algorithm (research: docs/2026-10-15-tile-host-plan.md, "Watcher"); docs/MARKDOWN.md.
+// Algorithm (research: journal/2026-10-15-tile-host-plan.md, "Watcher"); docs/MARKDOWN.md.
 //
 // - Editors save three ways: in place (same inode), temp + rename (new inode), backup rename + new
 //   file (missing for a few ms). fs.watch(file) dies after a rename (kqueue on the inode), so watch

@@ -2,7 +2,7 @@
 // or covered window (no rAF, timers at most once a second), so the viewer's `ready` also has a
 // timer (runtime.ts READY_FALLBACK_MS, the html bootstrap). Before: "Content did not load" after
 // 5 s: an agent ran `tie add` while the user was in another app
-// (docs/2026-11-20-content-did-not-load.md).
+// (journal/2026-11-20-content-did-not-load.md).
 // TIE_THROTTLE + h.hideWindow: throttled and hidden as the real app's window is (harness
 // instances otherwise never are); Playwright detached meanwhile (it would keep the page painting).
 // A tile hidden mid-handshake in a visible window: `content-hidden`.

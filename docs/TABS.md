@@ -1,6 +1,6 @@
 # Tabs and Spaces
 
-One tab per space, all in one renderer (`2026-10-10-tabs-single-renderer.md`). Space fields: AGENTS.md "Model".
+One tab per space, all in one renderer (`journal/2026-10-10-tabs-single-renderer.md`). Space fields: AGENTS.md "Model".
 
 ## Acting on a space
 
