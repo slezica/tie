@@ -150,6 +150,7 @@ function build(info: SettingsInfo) {
         <section data-page="bindings"></section>
         <section data-page="terminal">
           <h2>Terminal</h2>
+          <h3>Shell</h3>
           <div class="field">
             <label for="set-shell">Shell command</label>
             <input id="set-shell" spellcheck="false" />

@@ -48,7 +48,7 @@
 ## Panel (`src/renderer/settings.ts`)
 
 - Open: menu / cmd+,; harness: `document.dispatchEvent(new CustomEvent('tie:settings'))` (toggles).
-- Pages `Appearance` | `Bindings` (below) | `Terminal` (shell, terminal title, paste confirms) | `Files` (Respect .gitignore) | `Security` (external control, link confirm) | `About` (last, under a separator; read-only: Tie version, instance, Electron / Chromium / Node versions, settings and log paths with `~`, full path in the tooltip; from `settings:get` `about`) (last one remembered).
+- Pages `Appearance` | `Bindings` (below) | `Terminal` (sections Shell: shell, terminal title; Paste: paste confirms) | `Files` (Respect .gitignore) | `Security` (external control, link confirm) | `About` (last, under a separator; read-only: Tie version, instance, Electron / Chromium / Node versions, settings and log paths with `~`, full path in the tooltip; from `settings:get` `about`) (last one remembered).
 - Live preview (`applyAppearance(draft())`, `previewBorderless`). Cancel / Escape / backdrop reverts.
 - The draft (`draft()`, `patch()`): every field, plus `bars` (Layout row, below) and `bindings` (Bindings page).
 - Save is enabled only with something to save: a panel value differs from the active settings (compared on every `input` / `change`, binding edit and layout change; a value put back disables it again), or after Ignore in this panel (the file differs: Save overwrites it). Always disabled under the banner.
