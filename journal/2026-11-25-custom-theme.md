@@ -2,27 +2,25 @@
 
 Custom color theme: one user-editable theme, "Custom", edited from the settings panel with an in-app color picker.
 
-Status: brainstorming, phase 1 (understanding). Paused 2026-11-25, questions open. No code written.
+Status: brainstorming, phase 1 (understanding). Resumed 2026-11-27, few questions left. No code written.
 
 # Pending
 
-Open questions, in order of weight.
+Open questions.
 
-1. Code tokens (viewer syntax-highlight colors, 21 kinds, optional per theme) in Custom:
-   - A: from the base preset. Customised Tie Dark keeps its code colors. Risk: dark-tuned tokens on a background made light. Keeps `base` in the file.
-   - B: always the ANSI fallback (`viewers/highlight.ts`). Always coherent with the palette. Customising Tie Dark changes code highlighting silently. Drops `base`: `customTheme` = 22 colors only.
-   - C: editable too (21 rects + italic / bold). Heavy; proposed postponed.
-   - Claude: A, low confidence between A and B.
-2. User's last message had a bullet starting "Include" that cut off. Include what: code tokens as editable? a dark toggle?
-3. `dark`: derive from background luminance, no toggle? (Proposed; not confirmed.)
-4. Reset shape: "Reset to ▾" listing the presets (copies that preset's colors into Custom; sets `base` under 1A)? User agreed to a "Reset" button; the preset menu is not confirmed.
-5. Small defaults, not confirmed:
+1. Reset "back to default": default = Tie Dark's colors and Mode Dark (Claude's reading; not confirmed). Alternative: the default of the current Mode (Light → a light default palette).
+2. Light code tokens: GitHub Light suggested by the user ("pick a sensible one"). To choose with the theme screenshot tool (below).
+3. Changing Mode: only `dark` + code tokens change, the 22 colors stay (Claude's reading; not confirmed).
+4. Small defaults, not confirmed:
    - Preset swatches: default cursor, tooltip "Select Custom to edit".
    - Custom swatches: tooltip with color name + hex.
-   - File validation: unknown `base` → `tie-dark`; bad color entries → the base's.
+   - File validation: bad color entries → the default's; bad mode → dark.
 
 Then: phase 2 (proposal, plan), phase 3 (roadmap here).
 
+Related work, 2026-11-27 (own commits, before the feature):
+- `tie-dev` command: screenshot of a representative screen (all tile kinds, chrome, code tokens) in a given theme. Repeatable check for any theme, Custom included.
+- Light themes contrast: text faded, icons barely visible. Real issue, to fix.
 
 # Settled
 
@@ -37,6 +35,8 @@ Then: phase 2 (proposal, plan), phase 3 (roadmap here).
 - No live preview while the picker is open (background is dimmed anyway). Apply → normal panel preview.
 - No alpha channel.
 - Storage: `customTheme` key in the settings file, validated in `sanitize`.
+- Mode (2026-11-27): a Dark / Light dropdown, shown with Custom. Sets `dark` (no derivation from luminance) and the code token scheme: Dark = Tie Dark's tokens; Light = a light scheme (Pending 2). Code tokens not editable. No `base` preset in the file: `customTheme` = 22 colors + mode.
+- Reset (2026-11-27): plain button, back to the default. No preset menu.
 
 # Research
 
