@@ -155,7 +155,7 @@ Viewer CSS tinkered in a normal browser's devtools, brought back as a diff.
 
 A color scheme judged whole, in one image, repeatable (any id in `THEMES`).
 
-- `tie-dev themeshot [--theme NAME|all] [--out FILE.png|DIR] [--no-settings]`. Default theme: the settings default; `all`: every `THEMES` id, in order; unknown: error listing the ids. Writes `tmp/themeshot/<theme>.png` + `<theme>-settings.png` (panel open on Appearance); `--out FILE.png`: one theme, settings shot beside (`-settings` suffix); `--out DIR`: that folder. Paths printed.
+- `tie-dev themeshot [--theme NAME|all] [--out FILE.png|DIR] [--no-settings] [--contrast]`. Default theme: the settings default; `all`: every `THEMES` id, in order; unknown: error listing the ids. Writes `tmp/themeshot/<theme>.png` + `<theme>-settings.png` (panel open on Appearance); `--out FILE.png`: one theme, settings shot beside (`-settings` suffix); `--out DIR`: that folder. Paths printed.
 - One fresh offscreen instance (first theme seeded in its settings), window 1600 × 1000 at 2x (3200 × 2000 PNG). Next themes: settings panel, select, Save (the instance's own settings file), as a user switches.
 - Screen:
     - Terminal `ansi colors` (active: accent icon, block cursor): `dev/samples/theme-terminal.sh` (16 ANSI colors as fg and bg, bold colors, bold / dim / italic / underline / inverse / strike, default fg, a selection over "quick brown fox", then an interactive bash prompt).
@@ -163,7 +163,8 @@ A color scheme judged whole, in one image, repeatable (any id in `THEMES`).
     - Markdown tile: `dev/samples/theme.md` (headings h1 / h2 / h6, inline styles, link, list + tasks, quote, table, a TypeScript block, footnote); fits the tile whole.
     - A collapsed terminal; bottom bar: 3 tabs (one pinged), shelf (terminal with activity, markdown, browser), templates.
 - Waits before each shot: every viewer frame's background = the theme's `--bg`, the terminal's background, the selection (redone if a theme switch dropped it), `settle`.
-- Fixture copies in `tmp/themeshot-<pid>/` (removed after); trace in `out/log/runs/<time>-themeshot/`.
+- Contrast (`--contrast`): WCAG ratio per UI role (rows) and theme (columns), `!` under the role's target (4.5 text to read, 3 icons / secondary marks, 2 faint, 1.5 borders); printed and written to `contrast.txt` (`<theme>-contrast.txt` for one theme) beside the PNGs. Roles: shell (titles, icons, buttons, nav, tabs, shelf, templates, tokens `--muted` / `--faint` on the bar and a tile, tile border, terminal text), settings panel (labels, nav, section titles, hints, status, disabled button, tokens on the panel), viewers (markdown body, link, quote, h6, footnotes, code comment; text body, gutter, comment; hex bytes, offsets, zero bytes). Read in the page / frame: foreground = computed color × the opacity chain, background = ancestors' backgrounds composited to an opaque one (gradients and images ignored); `var:--x` roles: a probe element in that surface. Role list: `SHELL_ROLES`, `SETTINGS_ROLES`, `FRAME_ROLES` in `dev/themeshot.mjs`.
+- Fixed names: instance `themeshot`, fixtures copied to `tmp/themeshot-files/` (removed after): titles, paths and the brand are the same every run, so shots of two runs diff pixel for pixel (one run at a time). Trace in `out/log/runs/<time>-themeshot/`.
 - No scenario: the command checks its own readiness (each wait fails it, exit 1); `test --e2e` would add a run without checks of its own.
 
 ## CSS changes (`tie-dev css-changes`, `dev/css-changes.mjs`)

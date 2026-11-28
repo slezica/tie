@@ -34,9 +34,10 @@ Commands:
   mdpage [--theme NAME] [--sample NAME] [--out FILE] [--open]
                            Sample as a standalone HTML page (720 px tile, Tie palette, change marks) for devtools CSS
                            tinkering (default tmp/mdpage/<sample>-<theme>.html, PNG beside); fresh instance
-  themeshot [--theme NAME|all] [--out FILE.png|DIR] [--no-settings]
+  themeshot [--theme NAME|all] [--out FILE.png|DIR] [--no-settings] [--contrast]
                            PNG of a representative screen per theme (all tile kinds, ANSI colors, code tokens,
-                           chrome) + <theme>-settings.png (panel); default tmp/themeshot/<theme>.png; fresh instance
+                           chrome) + <theme>-settings.png (panel); default tmp/themeshot/<theme>.png; fresh instance;
+                           --contrast: WCAG ratio table per UI role (contrast.txt beside the PNGs)
   drive <scenario|-> [--attach] [--keep]
                            Run Playwright scenario (file in dev/scenarios, path, or - for stdin).
                            Fresh instance by default; --attach uses running instance;
