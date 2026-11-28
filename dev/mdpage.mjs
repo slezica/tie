@@ -8,7 +8,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { dirname, join, resolve } from 'node:path'
 import { execFile } from 'node:child_process'
 import { chromium } from 'playwright'
-import { ROOT, sleep, tie, connectPage, launch } from './lib.mjs'
+import { ROOT, sleep, tie, connectPage, launch, themeIds, defaultTheme } from './lib.mjs'
 import * as h from './helpers.mjs'
 
 const WIDTH = 720 // tile width (border included), live and standalone
@@ -29,9 +29,8 @@ function die(msg) {
   process.exit(1)
 }
 for (const a of argv) if (a.startsWith('--') && !['--theme', '--sample', '--out', '--open'].includes(a)) die(`unknown option ${a}`)
-const themes = [...readFileSync(join(ROOT, 'src/renderer/themes.ts'), 'utf8').matchAll(/^ {2}'([a-z0-9-]+)': \{/gm)].map((m) => m[1])
-const defaultTheme = /const DEFAULTS[^\n]*theme: '([^']+)'/.exec(readFileSync(join(ROOT, 'src/main/settings.ts'), 'utf8'))?.[1] ?? 'tie-dark'
-const theme = opt('--theme') ?? defaultTheme
+const themes = themeIds()
+const theme = opt('--theme') ?? defaultTheme()
 if (!themes.includes(theme)) die(`unknown theme "${theme}" (${themes.join(', ')})`)
 const sample = opt('--sample') ?? 'markdown'
 const src = join(ROOT, 'dev/samples', `${sample}.md`)

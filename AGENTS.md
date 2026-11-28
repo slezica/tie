@@ -120,11 +120,11 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 - `native/peer/`: `peer.cc` (`peerOf(fd)`, `parentOf(pid)`, `childrenOf(pid)`: libproc `proc_listchildpids`, `nameOf(pid)`: `proc_name`), `binding.gyp`, `index.js` / `.d.ts`; local dependency `tie-peer`.
 - `bin/tie`: product CLI. `bin/tie-dev`: dev toolkit.
 - `dev/` (`HARNESS.md`):
-  - `lib.mjs`: `launch` (fresh instance; `restart` option: same instance, files kept), `uiStatePath`, `connectPage` (CDP), `tie` / `tieAt` / `tieRaw`, `rpc` (socket), `quitInstance`, `leftovers` (per-instance pty leak check).
+  - `lib.mjs`: `launch` (fresh instance; `restart` option: same instance, files kept), `themeIds` / `defaultTheme` (from the sources), `uiStatePath`, `connectPage` (CDP), `tie` / `tieAt` / `tieRaw`, `rpc` (socket), `quitInstance`, `leftovers` (per-instance pty leak check).
   - `helpers.mjs`: scenario helpers (`h`; table in `HARNESS.md`), check counter `checkCount`.
   - `drive.mjs`: scenario runner (`checks=N`, fails at 0; leak check; `ctx.restart()`: same instance again; `ctx.detach()` / `attach()`: Playwright off / on, hidden-window scenarios). `e2e.mjs`: `test --e2e` (parallel, selection, leak total, `--strict-leaks`).
   - `scenarios/*.mjs`: e2e, named by feature, one glob each: `layout-*`, `keys*`, `tabs*`, `shelf*`, `templates`, `viewer-*`, `content-*`, `markdown*`, `html*`, `browser*`, `cwd-*`, `terminal*`, `cli*`, `settings*`, `picker*`, `sec-*`; plus `close-busy`, `css-changes` (`tie-dev css-changes`), `engine` (engine assumption probes, `ENGINE.md`), `lifecycle`, `menu`, `ping`, `quit`.
-  - `viewers.mjs` (+ `viewers.d.mts`): viewer build, `--watch` for hot mode. `mdpage.mjs`: standalone markdown page. `samples/`: viewer fixtures (`markdown.md`).
+  - `viewers.mjs` (+ `viewers.d.mts`): viewer build, `--watch` for hot mode. `mdpage.mjs`: standalone markdown page. `themeshot.mjs`: `tie-dev themeshot` (theme screenshots). `samples/`: viewer fixtures (`markdown.md`; `theme.md`, `theme.py`, `theme-terminal.sh`: themeshot screen).
   - `frames.mjs`, `layout.mjs`, `screenshot.mjs`: `tie-dev frames | layout | screenshot`. `css-changes.mjs`: `tie-dev css-changes` (devtools CSS edits → diff vs `style.css`). `ptydump.sh`: pty wedge snapshot.
   - `package-check.mjs` (fuses + smoke), `install-check.sh` (`tie-dev check-install`), `electron-check.mjs`.
   - `brand-electron.sh` (postinstall: dev Electron named Tie), `icon.cjs` (placeholder icon).
@@ -219,6 +219,9 @@ Commands:
   mdpage [--theme NAME] [--sample NAME] [--out FILE] [--open]
                            Sample as a standalone HTML page (720 px tile, Tie palette, change marks) for devtools CSS
                            tinkering (default tmp/mdpage/<sample>-<theme>.html, PNG beside); fresh instance
+  themeshot [--theme NAME|all] [--out FILE.png|DIR] [--no-settings]
+                           PNG of a representative screen per theme (all tile kinds, ANSI colors, code tokens,
+                           chrome) + <theme>-settings.png (panel); default tmp/themeshot/<theme>.png; fresh instance
   drive <scenario|-> [--attach] [--keep]
                            Run Playwright scenario (file in dev/scenarios, path, or - for stdin).
                            Fresh instance by default; --attach uses running instance;

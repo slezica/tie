@@ -13,6 +13,16 @@ export const ELECTRON_ARGS = ['.', '-ApplePersistenceIgnoreState', 'YES']
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// Theme ids of `THEMES` (src/renderer/themes.ts), in order, read from the source (the harness can't
+// import TypeScript): keys quoted or not, at the object's first level.
+export function themeIds() {
+  const src = readFileSync(join(ROOT, 'src/renderer/themes.ts'), 'utf8')
+  const body = src.slice(src.indexOf('export const THEMES'), src.indexOf('export const DEFAULT_THEME'))
+  return [...body.matchAll(/^ {2}'?([a-z0-9-]+)'?: \{/gm)].map((m) => m[1])
+}
+// The settings default theme (src/main/settings.ts DEFAULTS).
+export const defaultTheme = () => /const DEFAULTS[^\n]*theme: '([^']+)'/.exec(readFileSync(join(ROOT, 'src/main/settings.ts'), 'utf8'))?.[1] ?? 'tie-dark'
+
 // A log line as a human reads it: <untrusted> markers removed, \uXXXX escapes undone. Mirrors
 // src/core/log.ts plainLog (the harness can't import TypeScript).
 export const plainLog = (text) => text.replaceAll('<untrusted>', '').replaceAll('</untrusted>', '').replace(/\\u([0-9a-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
