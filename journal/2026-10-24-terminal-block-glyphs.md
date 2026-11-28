@@ -24,7 +24,7 @@ Symptom: QR codes printed by `qr` and `offer` (half blocks `█▀▄`) show hor
 
 # Pending
 
-1. Engine dependency check: how volatile the Chromium / xterm behaviours the font relies on are (research running, 2026-11-28). Gate for implementation.
+1. Engine dependency check: done, safe with probes (section below). Go for implementation: to confirm.
 2. Scope list for "every character that benefits": proposal below, to confirm.
 3. Sixel support (`@xterm/addon-image` 0.9.0): independent of the glyph fix.
 
@@ -108,6 +108,44 @@ Deviation = max channel difference from the expected colour inside solid areas (
 4. Powerline glyphs and Braille still come from the font.
 5. A moment of stock-font rendering before the faces load.
 6. Real two-display DPR change not tested.
+
+# Engine dependency check (2026-11-28)
+
+Delegated research: specs, Chromium 156 source, xterm 6.0 vs 6.1.0-beta.340, plus probes (`tmp/spike-blockfont/probe.mjs`, `blockfont2.js`; ignored).
+
+Verdict: safe to rely on, with probes. Engine side low volatility; one xterm assumption already changed upstream (A6a).
+
+| # | Assumption | Basis | Volatility | Note |
+|---|---|---|---|---|
+| A1 | A face whose `unicode-range` excludes U+0020 is never the primary font: cell and baseline come from the next family | spec (css-fonts-4 "first available font") + Chromium source | low | Measured: cell and baseline unchanged after prepend |
+| A2 | `FontFace(ArrayBuffer)` not subject to CSP | spec (no fetch) | low | No proposal found to change it |
+| A3 | Font sanitizer (OTS) accepts the 10-table TrueType | implementation, slow-moving | low | Also passes current OTS 9.2 and fontTools |
+| A3b | Font rasterized by CoreText, not Fontations | implementation, hard-coded | low–medium | Fontations on Mac only for color / CFF2 / variable-ish fonts; it would autohint and could move edges |
+| A4a | Baseline y snaps to device px, x subpixel | implementation (Skia, long-standing) | low | |
+| A4b | Font smoothing swells edges 0.2–0.5 device px | implementation + user setting | medium | Not relied on: 1 device px overdraw works with smoothing on and off |
+| A5 | DOM baseline probe = text baseline | spec (CSS 2.1 inline-block baseline) | low | UI page is never zoomed |
+| A6a | xterm rows clip vertically | xterm implementation | high: changed | 6.1 betas set `overflow-y: visible` (#6265): the 2 px vertical overdraw would bleed into neighbouring rows (measured) |
+| A6b | Per-span letter-spacing, one cell per glyph | xterm implementation | low | Unchanged in 6.1 |
+| A6c | Width cache measures in the DOM | xterm implementation | high: changing | 6.1 uses `OffscreenCanvas.measureText`; it sees the face (measured). `fixWidthCache` would throw on 6.1 |
+| A6d | Upstream won't add DOM custom glyphs soon | — | low | Maintainer: out of scope for the DOM renderer (#4658) |
+| A7 | Synthetic bold / italic avoidable | spec + Chromium source | low | One face with weight and slope ranges: no synthesis (measured) |
+| A8 | Private-use and astral code points | spec + implementation | low | Needs a cmap format 12 subtable; the spike writer would truncate astral code points |
+| A9 | Binary faces load asynchronously | — | — | Await the load before setting `fontFamily`, else in-range glyphs are invisible meanwhile |
+
+Design changes adopted from the check:
+
+- R1. Tie owns the row clip: `.xterm .xterm-rows > div { overflow: clip !important }` (beats xterm's inline style; same on 6.0 and 6.1).
+- R2. Font stays conventional (no variation / color tables), so it stays on CoreText. Unit test asserts the table set.
+- R3. Writer: cmap (3,10,12) beside (3,1,4); OS/2 char index clamp; glyph bounds exact. Unit test through OTS + a fontTools round trip if cheap.
+- R4. One face with `weight: '1 1000', style: 'oblique 0deg 90deg'` instead of four faces. Not `font-synthesis: none` (would also stop synthesis for the user's font).
+- R5. Runtime self-check, no pixel readback: a sentinel glyph (U+10FFFD, advance 3 W) must measure 3 W in the terminal stack; cell and baseline unchanged after prepend. On failure: family left out, always-on log line.
+- R6. `document.fonts.delete(old)` on regeneration; new family name each time.
+- R7. Scenario runs with smoothing on and `antialiased`.
+- R8. Scenario asserts edge position (▀▄ transition within 1 device px), not only seams; the spike scan excused ±2 px around edges.
+
+Unverified: the macOS smoothing setting (only the CSS switch), a real two-display DPR change, Chromium's long-term Fontations plan on Mac.
+
+Prior art: hterm ships a build-time Powerline font as a `unicode-range` face. No web terminal found with a block / box fill font.
 
 # Upstream status (2026-10-24)
 
