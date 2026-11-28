@@ -12,7 +12,7 @@ import type { Glyph } from './icons'
 import { untrusted } from '@core/log'
 import { frameSurface, type FrameSpec } from './frame'
 import { appearance, fontStack } from './appearance'
-import { theme } from './themes'
+import { theme, uiColors } from './themes'
 import { openTile, besidePlacement } from './ops'
 import { infoDialog } from './dialog'
 import { openExternal, confirmFile } from './external'
@@ -52,10 +52,12 @@ export function themeMessage() {
   const a = appearance()
   const t = theme(a.theme)
   const p = t.palette
+  const ui = uiColors(t)
   const vars: Record<string, string> = {
     '--bg': p.background,
-    '--fg': p.foreground,
-    '--accent': t.accent,
+    '--fg': ui.text, // the UI text (light themes: contrast floor), not the terminal's foreground
+    '--accent': ui.accent,
+    ...ui.viewer, // light themes: mix shares (runtime.ts)
     '--font': getComputedStyle(document.documentElement).getPropertyValue('--ui-font').trim() || 'system-ui, sans-serif',
     '--mono': fontStack(a.fontFamily),
     '--size': `${a.fontSize}px`,

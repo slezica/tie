@@ -1,4 +1,5 @@
 // Color themes. Terminal palette + accent; UI colors are derived from these app-wide.
+import { lightColors } from '@core/contrast'
 
 export interface Palette {
   background: string
@@ -200,6 +201,23 @@ export const DEFAULT_THEME = 'tie-dark'
 const ALIASES: Record<string, string> = { 'elegant-dark': 'tie-dark' } // merged into Tie Dark
 
 export const theme = (id: string): Theme => THEMES[ALIASES[id] ?? id] ?? THEMES[DEFAULT_THEME]
+
+// UI side of a theme: text and accent for the chrome and viewers, plus the derived mix shares. Dark
+// themes: the palette's colors, fixed shares (CSS defaults). Light themes: contrast floors
+// (@core/contrast): text darkened to 7:1, accent to 4.5:1, shares computed. Terminals keep the
+// palette (xtermTheme).
+export interface UiColors {
+  text: string
+  accent: string
+  ui: Record<string, string>
+  viewer: Record<string, string>
+}
+const uiCache = new Map<Theme, UiColors>()
+export function uiColors(t: Theme): UiColors {
+  let c = uiCache.get(t)
+  if (!c) uiCache.set(t, (c = t.dark ? { text: t.palette.foreground, accent: t.accent, ui: {}, viewer: {} } : lightColors(t.palette.background, t.palette.foreground, t.accent)))
+  return c
+}
 
 const NAMES = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white']
 

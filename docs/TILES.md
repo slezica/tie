@@ -117,7 +117,7 @@ The one reviewable security table for content kinds. Every frame-hosted kind has
 - History: list + index; push drops forward entries. `nav`: location = path (not editable), back / forward, reload (re-read the file, render as a page, scroll kept; no history entry).
 - Links (`core/links.ts` `classifyLink`): anchor → viewer scrolls; web (http(s)) → `openExternal`; a file outside the root → `confirmFile` first ("Links out"); file of this kind (by extension) → this tile (cmd: new tile beside); file of another kind, or decided by content → new tile beside in its kind (`doc.viewer`: main decides; error → dialog); refused → `debug security`. Only viewers with `links` (markdown) send them.
 - Title = the file's path, `~` for home (`DIRECTORIES.md` "Titles"); tiles opened beside get this tile's cwd; `info` → `doc {path, root, rev, zoom, missing, history}`.
-- Theme message (`themeMessage`): `--bg`, `--fg`, `--accent`, `--a0..15`, `--font`, `--mono`, `--size`, `--code-<token>` (+ `-style`, `-weight`; themes with `code`), `dark`.
+- Theme message (`themeMessage`): `--bg`, `--fg` / `--accent` (the UI's: `uiColors`, light themes floored, `SETTINGS.md` "Color tokens"), light themes' `--muted-mix` / `--subtle-mix` / `--faint-mix`, `--a0..15`, `--font`, `--mono`, `--size`, `--code-<token>` (+ `-style`, `-weight`; themes with `code`), `dark`.
 
 ## Content kinds: frame host (`renderer/frame.ts`)
 

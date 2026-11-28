@@ -1,7 +1,7 @@
 // Look: theme colors (app-wide) and line height (tile content only) applied to CSS tokens and terminals.
 import { S } from './state'
 import { render } from './render'
-import { theme, xtermTheme, DEFAULT_THEME } from './themes'
+import { theme, xtermTheme, uiColors, DEFAULT_THEME } from './themes'
 import { applyBars } from './bars'
 import type { Bars } from '@core/bars'
 
@@ -91,9 +91,15 @@ export function applyAppearance(a: Appearance) {
   const t = theme(a.theme)
   const p = t.palette
   const root = document.documentElement.style
+  const ui = uiColors(t)
   root.setProperty('--bg', p.background)
-  root.setProperty('--text', p.foreground)
-  root.setProperty('--accent', t.accent)
+  root.setProperty('--text', ui.text)
+  root.setProperty('--accent', ui.accent)
+  // Light themes: computed mix shares (contrast floors); dark: the CSS defaults.
+  for (const k of ['--muted-mix', '--faint-mix', '--app-dim']) {
+    if (ui.ui[k]) root.setProperty(k, ui.ui[k])
+    else root.removeProperty(k)
+  }
   root.setProperty('--red', p.ansi[1])
   root.setProperty('--green', p.ansi[2])
   root.setProperty('--yellow', p.ansi[3])

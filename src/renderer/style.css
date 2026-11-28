@@ -19,8 +19,13 @@
   --tile-bg: var(--bg);
   --bar-bg: var(--fg-a);
   --border: var(--fg-c);
-  --muted: color-mix(in srgb, var(--text) 55%, var(--bg));
-  --faint: color-mix(in srgb, var(--text) 28%, var(--bg));
+  /* Mix shares: dark themes' fixed values here; light themes get them computed from their palette
+     (appearance.ts, @core/contrast: contrast floors), set on the root's style. */
+  --muted-mix: 55%;
+  --faint-mix: 28%;
+  --app-dim: 20%;
+  --muted: color-mix(in srgb, var(--text) var(--muted-mix), var(--bg));
+  --faint: color-mix(in srgb, var(--text) var(--faint-mix), var(--bg));
   --panel: color-mix(in srgb, var(--text) 7%, var(--bg));
   --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
   --shadow: rgba(0, 0, 0, 0.6);
@@ -36,7 +41,7 @@
   --bottom-h: var(--bar-bottom);
   --left-w: var(--bar-left);
   --right-w: var(--bar-right);
-  --app-bg: color-mix(in srgb, var(--bg) 80%, black); /* behind tiles: 20% darker */
+  --app-bg: color-mix(in srgb, var(--bg), black var(--app-dim)); /* behind tiles: darker (20%; light themes less) */
   --radius: 0; /* tiles and drop preview: square */
   /* Spacing (px). Layout code reads these too: tweak freely. */
   --strip-h: 28px; /* title strip: the traffic lights only (0 when borderless) */

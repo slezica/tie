@@ -65,6 +65,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `barsize.ts`: bar sizes: `BarSizes`, limits `HBAR` / `VBAR` (minimum 40 every bar), `defaultSizes`, `clampStored` (static), `minSize` / `shownSize` / `maxSize` (window: side bars ≤ 30%), `barScale` (horizontal content scale: size / 40, 1x to 1.5x), `barForm` / `LIST_MIN` (side bar narrow / list), `narrowScale` (narrow side bar's shelf / templates scale: `barScale`'s formula), `cleanSizes` (untrusted payload), `parseUiState` / `uiStateText` (the UI state file) (main + renderer).
   - `settings.ts`: `Settings`, `DEFAULTS`, `THEME_ALIASES`, `sanitize`, `parseSettings` (file text → settings, `toolbar` migrated), `fileChanged`, `validateSettings(s, executable)`, `parseCommand`, `TERMINAL_TITLES` (main).
   - `zoom.ts`: page zoom `ZOOM_STEPS`, `zoomStep(factor, dir)`, `zoomLabel` (renderer).
+  - `contrast.ts`: WCAG `ratio`, `mix`, `darkenTo`, `mixFor`; `lightColors` (light themes' contrast floors: UI text 7:1, accent 4.5:1, mix shares for muted / faint / viewer secondary colors, board dim) (renderer `themes.ts` `uiColors`).
   - `cli.test.ts`: `bin/tie` argument errors (subprocess, no socket), help sections.
   - `docs.test.ts`: tree rules: `SECURITY.md` cites only existing scenarios; `ipcMain` and Electron `shell` only in `main/security.ts`.
 - `src/main/`:
@@ -114,7 +115,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `keys.ts`: runs actions from main, key suspend reporting, split, focus direction (ranking `@core/focus`). `capture.ts`: `captureField` (input taking key presses as a chord name; `INPUT.md` "Capture fields"). `quit.ts`: `askQuit` (title "Quit Tie (dev)?" in dev builds: `initQuit`).
   - `close.ts`: user closes (`requestCloseTile`, `requestCloseGroup`, `requestCloseTab`): busy terminals confirm, browser beforeunload; `runningIn`, `runningList`.
   - `driver.ts`: `initDriver`: socket methods → ops.
-  - `themes.ts`: `THEMES` (`Theme {label, dark, accent, palette, code?}`: `code` = viewer code token colors, else ANSI fallback), `xtermTheme`. `appearance.ts`: colors, fonts, window classes, bars layout (→ `applyBars`), `termOptions`.
+  - `themes.ts`: `THEMES` (`Theme {label, dark, accent, palette, code?}`: `code` = viewer code token colors, else ANSI fallback), `xtermTheme`, `uiColors` (UI text / accent / mix shares: light themes floored). `appearance.ts`: colors, fonts, window classes, bars layout (→ `applyBars`), `termOptions`.
   - `icons.ts`: SVGs (`ICON` buttons, `GLYPH` tile / template icons), `SHELLS`, `Icon`, `iconHtml`.
   - `main.ts`: boot, delegated tile events, OS-drag shield.
 - `native/peer/`: `peer.cc` (`peerOf(fd)`, `parentOf(pid)`, `childrenOf(pid)`: libproc `proc_listchildpids`, `nameOf(pid)`: `proc_name`), `binding.gyp`, `index.js` / `.d.ts`; local dependency `tie-peer`.

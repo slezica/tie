@@ -39,10 +39,14 @@ export function style(css: string) {
   document.head.append(s)
 }
 
-// Shared base: colors from the theme, selection, focus.
+// Shared base: colors from the theme, selection, focus. Secondary colors: --muted (text to read),
+// --subtle (gutters, offsets), --faint (decorative); shares fixed for dark themes, sent by the host
+// for light ones (contrast floors, @core/contrast).
 style(`
 :root {
-  --muted: color-mix(in srgb, var(--fg) 62%, var(--bg));
+  --muted: color-mix(in srgb, var(--fg) var(--muted-mix, 62%), var(--bg));
+  --subtle: color-mix(in srgb, var(--fg) var(--subtle-mix, 38%), var(--bg));
+  --faint: color-mix(in srgb, var(--fg) var(--faint-mix, 30%), var(--bg));
   --mark: color-mix(in srgb, var(--accent) 30%, var(--bg));
   background: var(--bg);
   color: var(--fg);

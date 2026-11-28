@@ -111,9 +111,17 @@
 
 ## Color tokens
 
-- `applyAppearance()` sets only `--bg` / `--text` (palette bg / fg), `--accent`, `--red` / `--green` / `--yellow` (ANSI 1–3).
-- Everything else in `style.css` is `color-mix` of these (`--fg-a..d`, `--muted`, `--faint`, `--panel`, `--border`, `--bar-bg`, `--accent-soft`, `--app-bg`).
-- Light themes: `:root.light`, `color-scheme: light`, softer `--shadow`.
+- `applyAppearance()` sets only `--bg` (palette bg), `--text` / `--accent` (`uiColors(theme)`, below), `--red` / `--green` / `--yellow` (ANSI 1–3), and for light themes the mix shares `--muted-mix`, `--faint-mix`, `--app-dim`.
+- Everything else in `style.css` is `color-mix` of these (`--fg-a..d`, `--muted` = text `--muted-mix` over bg, `--faint` = `--faint-mix`, `--panel`, `--border`, `--bar-bg`, `--accent-soft`, `--app-bg` = bg darkened `--app-dim`). Shares in `:root`: dark themes' fixed values (55%, 28%, 20%).
+- Terminals keep the palette (`xtermTheme`); `--text` / `--accent` are the UI's (chrome and viewers).
+- Light themes (`dark: false`): contrast floors, computed from the palette (`@core/contrast` `lightColors`, `themes.ts` `uiColors`), so any light palette reads (fixed shares tuned on dark themes faded out on light ones: text mixed toward a light bg loses contrast fast, and the 20% darker board sank the bars' muted text):
+    - UI text: the palette fg, darkened toward black until 7:1 on bg (room for a muted step). Solarized Light: #657b83 (4.1:1) → a darker slate of the same hue; terminals keep #657b83.
+    - Accent: darkened until 4.5:1 on bg (links, active icon).
+    - Board: `--app-dim` 6% (not 20%).
+    - `--muted-mix`: the smallest share (≥ 55%) giving 4.5:1 on every surface muted text sits on: tile, title bar, panel, panel nav, board (bars), current tab / pinned item. `--faint-mix`: same for 2:1 (≥ 28%).
+    - Viewers (theme message): `--fg` / `--accent` as the UI's; `--muted-mix` (4.5:1 on bg and code blocks, ≥ 62%), `--subtle-mix` (gutters, hex offsets: 3:1, ≥ 38%), `--faint-mix` (hex zero bytes: 2:1, ≥ 30%); dark themes: the viewer defaults (`runtime.ts`).
+    - Check: `tie-dev themeshot --theme all --contrast` (`HARNESS.md` "Theme screenshots"); unit `core/contrast.test.ts` (presets + a pale palette).
+- Light themes also: `:root.light`, `color-scheme: light`, softer `--shadow`.
 
 ## Fonts
 
