@@ -8,10 +8,9 @@ Status: brainstorming, phase 1 (understanding). Resumed 2026-11-27, few question
 
 Open questions.
 
-1. Reset "back to default": default = Tie Dark's colors and Mode Dark (Claude's reading; not confirmed). Alternative: the default of the current Mode (Light → a light default palette).
-2. Light code tokens: GitHub Light suggested by the user ("pick a sensible one"). To choose with the theme screenshot tool (below).
-3. Changing Mode: only `dark` + code tokens change, the 22 colors stay (Claude's reading; not confirmed).
-4. Small defaults, not confirmed:
+1. Light code tokens: GitHub Light's (preset added 2026-11-27 with its own `code`), to confirm on screenshots.
+2. Changing Mode: only `dark` + code tokens change, the 22 colors stay (Claude's reading; not confirmed).
+3. Small defaults, not confirmed:
    - Preset swatches: default cursor, tooltip "Select Custom to edit".
    - Custom swatches: tooltip with color name + hex.
    - File validation: bad color entries → the default's; bad mode → dark.
@@ -36,7 +35,9 @@ Related work, 2026-11-27 (own commits, before the feature):
 - No alpha channel.
 - Storage: `customTheme` key in the settings file, validated in `sanitize`.
 - Mode (2026-11-27): a Dark / Light dropdown, shown with Custom. Sets `dark` (no derivation from luminance) and the code token scheme: Dark = Tie Dark's tokens; Light = a light scheme (Pending 2). Code tokens not editable. No `base` preset in the file: `customTheme` = 22 colors + mode.
-- Reset (2026-11-27): plain button, back to the default. No preset menu.
+- Reset (2026-11-27): plain button, always back to Tie Dark (its colors, dark). No preset menu.
+- Dark / light is a property of the theme: presets have theirs, fixed; only Custom can change it (the Mode dropdown).
+- Light presets (2026-11-27): Solarized Light stays; three more added: GitHub Light, One Light, Catppuccin Latte (separate work, before the feature).
 
 # Research
 
