@@ -17,11 +17,25 @@ Symptom: QR codes printed by `qr` and `offer` (half blocks `█▀▄`) show hor
 2. Plain "WebGL everywhere" is not acceptable on addon 0.19: more than 16 terminals evicts contexts, including visible ones (Research §2).
 3. Not worth waiting for upstream: the blocker fixes are open PRs or issues with no milestone (Upstream status).
 
+4. Fix now, with option 1 (generated block font), after the spike (2026-11-28). Option 2 (WebGL) not needed for this bug.
+5. Always on, no setting. A setting only if someone misses their font's own glyphs.
+6. First pass covers every character that benefits (scope below), not blocks only.
+7. Accepted trade-off: a run of blocks bleeds 1 device px into a following default-background cell.
+
 # Pending
 
-1. Whether to fix this at all at this stage of Tie. Leaning: not yet; complexity vs. benefit.
-2. If fixed, which option (below).
+1. Engine dependency check: how volatile the Chromium / xterm behaviours the font relies on are (research running, 2026-11-28). Gate for implementation.
+2. Scope list for "every character that benefits": proposal below, to confirm.
 3. Sixel support (`@xterm/addon-image` 0.9.0): independent of the glyph fix.
+
+# Scope proposal (first pass)
+
+- G1. Blocks U+2580–259F: halves, eighths, quadrants, full.
+- G2. Shades U+2591–2593: device-grid patterns (untested in the spike).
+- G3. Box drawing U+2500–257F, whole range: light / heavy, dashes, double, rounded corners, diagonals.
+- G4. Powerline U+E0B0–E0BF: triangles, half circles (curves). Private-use: overrides the Nerd Font's own.
+- G5. Legacy computing U+1FB00–1FB3B (sextants), U+1FB70–1FB8B (more eighths): cell-fill shapes, rarely in fonts.
+- G6. Braille U+2800–28FF: dots on a cell grid, so plots (btop, plotext) line up across rows. Least certain: taste, not a gap bug.
 
 # Options
 
