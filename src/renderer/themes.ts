@@ -139,6 +139,60 @@ export const THEMES: Record<string, Theme> = {
       ansi: ansi('#073642 #dc322f #859900 #b58900 #268bd2 #d33682 #2aa198 #eee8d5 #002b36 #cb4b16 #586e75 #657b83 #839496 #6c71c4 #93a1a1 #fdf6e3'),
     },
   },
+  'github-light': {
+    label: 'GitHub Light',
+    dark: false,
+    accent: '#0969da',
+    palette: {
+      // GitHub Light Default (iTerm2-Color-Schemes, from primer/github-vscode-theme)
+      background: '#ffffff', foreground: '#1f2328', cursor: '#0969da', selectionBackground: '#1f2328', selectionForeground: '#ffffff',
+      ansi: ansi('#24292f #cf222e #116329 #4d2d00 #0969da #8250df #1b7c83 #6e7781 #57606a #a40e26 #1a7f37 #633c01 #218bff #a475f9 #3192aa #8c959f'),
+    },
+    // Code tokens: GitHub's light syntax colors (@primer/primitives 9 `prettylights-syntax-*`), roles
+    // per highlight.js's github.css: keyword red, string navy, constants blue, entities (functions,
+    // classes) purple, variables / built-ins orange, comments grey. Punctuation, params, escapes: text.
+    code: {
+      comment: { color: '#59636e' },
+      keyword: { color: '#cf222e' },
+      string: { color: '#0a3069' },
+      regexp: { color: '#116329' },
+      number: { color: '#0550ae' },
+      symbol: { color: '#953800' },
+      title: { color: '#6639ba' },
+      section: { color: '#0550ae', bold: true },
+      type: { color: '#6639ba' },
+      builtin: { color: '#953800' },
+      attr: { color: '#0550ae' },
+      variable: { color: '#953800' },
+      self: { color: '#cf222e' },
+      tag: { color: '#0550ae' },
+      meta: { color: '#0550ae' },
+      link: { color: '#0a3069' },
+      deletion: { color: '#82071e' },
+      operator: { color: '#0550ae' },
+    },
+  },
+  'one-light': {
+    label: 'One Light',
+    dark: false,
+    accent: '#4078f2',
+    palette: {
+      // Atom's one-light-syntax colors, on the ANSI slots as One Dark above: mono-1, hues 5 4 6-2 2 3 1,
+      // mono-3; bright black mono-2, bright white #ffffff.
+      background: '#fafafa', foreground: '#383a42', cursor: '#526fff', selectionBackground: '#e5e5e6',
+      ansi: ansi('#383a42 #e45649 #50a14f #c18401 #4078f2 #a626a4 #0184bc #a0a1a7 #696c77 #e45649 #50a14f #c18401 #4078f2 #a626a4 #0184bc #ffffff'),
+    },
+  },
+  'catppuccin-latte': {
+    label: 'Catppuccin Latte',
+    dark: false,
+    accent: '#1e66f5',
+    palette: {
+      // catppuccin/windows-terminal latte (as Mocha above)
+      background: '#eff1f5', foreground: '#4c4f69', cursor: '#dc8a78', selectionBackground: '#acb0be',
+      ansi: ansi('#5c5f77 #d20f39 #40a02b #df8e1d #1e66f5 #ea76cb #179299 #acb0be #acb0be #d20f39 #40a02b #df8e1d #1e66f5 #ea76cb #179299 #bcc0cc'),
+    },
+  },
 }
 
 export const DEFAULT_THEME = 'tie-dark'

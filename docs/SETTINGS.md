@@ -106,6 +106,7 @@
 ## Themes (`themes.ts`)
 
 - Theme = `{label, dark, accent, palette, code?}` (xterm colors + 16 ANSI; `code`: optional code token colors `{comment, keyword, string, regexp, number, symbol, title, section, type, builtin, attr, variable, self, tag, meta, link, deletion, operator, punctuation, params, escape}` → `{color, italic?, bold?}`, sent to viewers as `--code-<token>` / `-style` / `-weight`; absent tokens fall back to the ANSI mapping in `viewers/highlight.ts`). Add one: entry in `THEMES`, nothing else.
+- Presets (`THEMES` order = dropdown order): dark first (Tie Dark, Dracula, Nord, Gruvbox Dark, One Dark, Tokyo Night, Catppuccin Mocha, Solarized Dark), then light (Solarized Light, GitHub Light, One Light, Catppuccin Latte). Each preset's palette as published (source in a comment beside it). `code` tokens: Tie Dark (onedark.nvim), GitHub Light (GitHub's light syntax colors: the light code scheme); the others use the ANSI fallback.
 - Content viewers get the theme over their port (markdown: bg, fg, accent, ANSI → code tokens; fonts: UI font for text, tile font for code). `MARKDOWN.md`.
 
 ## Color tokens
