@@ -35,6 +35,66 @@ Symptom: QR codes printed by `qr` and `offer` (half blocks `█▀▄`) show hor
    - Pro: no work now.
    - Con: no date; the blockers aren't scheduled for it.
 
+# Spike: generated block font (2026-11-28)
+
+Option 1 tested by a delegated spike. Ad-hoc scenarios only, no `src/` changes. Scripts, data and 370 screenshots in `tmp/spike-blockfont/` (ignored, not kept in git): `blockfont.js` (writer), `run.mjs` (scenario), `matrix-final.jsonl`, `compare-default-meslo12-lh1.15-dpr2.png` (before / after).
+
+Verdict: works, with caveats. Electron 45.5.0 / Chromium 156, macOS, offscreen and real hidden window.
+
+## Results
+
+Deviation = max channel difference from the expected colour inside solid areas (pixel scan).
+
+| Set | Configs | Font on | Font off |
+|---|---|---|---|
+| 4 fonts (Meslo, Menlo, Monaco, JetBrains Mono) × size 11 / 13 / 16 × line height 1 / 1.15 / 1.3, DPR 2 | 36 | 0 | 185 |
+| Same, DPR 1 | 36 | 0 | 185 |
+| `cellWidth` 90 / 110 / 120 / 125, DPR 1 + 2 | 20 | 0 | 185 |
+| Tie default (Meslo, Menlo 12 / 1.15), DPR 1 + 2 | 4 | 0 | 185 |
+| Real hidden window, DPR 2 | 4 | 1 | 185 |
+| Font smoothing off (CSS), 1 device px right overdraw | 8 | 0 | 185 |
+| Font smoothing off, 0.5 px overdraw | 8 | 12–23 (fail) | – |
+| Font smoothing off, no overdraw | 2 | 56 (fail) | – |
+
+## Answers
+
+- X1 seams between cells: none with each glyph extended 1 device px to the right. Left extension always bleeds (later glyph paints over the earlier cell). Cost: a run of blocks bleeds 1 device px into a following cell that has the default background; a cell with its own background covers it.
+- X2 vertical fit: full and half blocks meet with 0 deviation, including fractional row heights. Rows clip (`overflow: hidden`), so 2 device px of vertical overdraw is safe. The baseline must be probed in the DOM: canvas maths was 1 device px off in 13 of 72 configs.
+- X3 xterm width handling: every span gets `letter-spacing = cell − measured width`, so glyphs always advance one cell. Draw the ink to the cell. Advance = the primary font's `W` width, so block cells merge into spans like normal text. Cell size unchanged with the block font first in the stack. New family name per generation (the width cache is keyed by the font string).
+- X4 writer: hand-written TrueType writer, 267 lines, about 8 KB for 109 glyphs. Ten tables required (head, hhea, maxp, OS/2, hmtx, cmap, glyf, loca, name, post); the browser's sanitizer rejects the font if any is missing. Overlapping contours render brighter on shared edges: emit one union outline per glyph. `new FontFace(name, ArrayBuffer)` loads under the current CSP; `data:` and `blob:` URLs are blocked.
+- X5 coverage: working: U+2580–2590, 2594–259F (blocks, eighths, quadrants); U+2500–2503, 250C–254B, 2574–257F (light / heavy lines, corners, tees, crosses). Not generated: dashes and diagonals (easy), double lines and rounded corners (medium), shades (no alpha in a font; stripes untested). Mixed sources misalign (font's `╭╮║` vs generated lines): generate the whole U+2500–257F range.
+- X6 regeneration: inputs are font family, size, line height, letter spacing (`cellWidth`), DPR. Not theme, not cols / rows: one font serves every terminal. Generation 1–11 ms, load under 1 ms.
+- X7 side effects:
+  - Italic: one regular face gets slanted by Chromium. Fix: bold, italic, bold-italic faces of the same bytes, or `font-synthesis: none` on `.xterm`.
+  - Dim: stripes at cell edges (50% alpha overlaps). Same with the stock font; not fixable in a font.
+  - Bold, truecolor fg / bg, inverse, wide chars nearby, selection, copy: fine.
+
+## Sizing maths
+
+1. Units: em 2048; `u = 2048 / fontSize` per CSS px, `d = u / DPR` per device px.
+2. Cell W, H: xterm's `dimensions.css.cell`.
+3. Baseline `b` (CSS px from row top): DOM probe. A div with line height H; an inline-block span (`height: 100%; vertical-align: top`) with the terminal's font; inside it a zero-size inline-block at `vertical-align: baseline`; `b` = its top − the div's top.
+4. Glyph space (y up, baseline 0): top `b·u`, bottom `(b − H)·u`, left 0, right `W·u`.
+5. Overdraw on cell boundaries: top `+2d`, bottom `−2d`, right `+1d`, left 0.
+6. Interior y edges snap to the device grid: `round(y/d)·d`. x edges don't snap.
+7. Advance = `W` width × `u`.
+8. Lines: light = `max(1, round(fontSize·DPR/13))` device px, heavy = 2 × light; horizontal on the device grid at mid row, vertical centred at W/2.
+
+## Implementation estimate
+
+- `src/renderer/blockfont.ts`, about 350–450 lines with the full box range: writer, glyph table, union, cache by (font stack, size, line height, letter spacing, DPR).
+- Hooks: `appearance.ts` `termOptions()` prepends the family; regenerate on appearance change and in `watchDpr`; faces load before `fontFamily` is set.
+- Tests: scenario `terminal-glyphs` (pixel scans, a few configs), unit test of the writer. Docs: `TERMINALS.md`, `ENGINE.md` rows (rows clip, baseline rounding, smoothing swell, ArrayBuffer under CSP, required tables).
+
+## Open risks
+
+1. Depends on Chromium layout details (row clip, baseline rounding): needs an `ENGINE.md` probe.
+2. Font smoothing: only the CSS switch was tested, not the macOS setting.
+3. Overrides the user's font for these characters: possibly a setting.
+4. Powerline glyphs and Braille still come from the font.
+5. A moment of stock-font rendering before the faces load.
+6. Real two-display DPR change not tested.
+
 # Upstream status (2026-10-24)
 
 - `@xterm/xterm`: latest stable 6.0.0 (2025-12-22); betas continuous (6.1.0-beta.315, 2026-10-13). Previous major gap: 5.5 → 6.0, 20 months.
