@@ -853,6 +853,12 @@ body.tile-drag #tab-add.drop {
 .body .xterm-viewport {
   background: transparent !important;
 }
+/* Rows clip both ways: block font glyphs overdraw 2 device px above and below the cell (no seams
+   between rows); the row clip keeps that out of the neighbouring rows. Tie's rule, not xterm's
+   inline `overflow: hidden` (6.1 betas make it `overflow-y: visible`). TERMINALS.md "Block font". */
+.xterm .xterm-rows > div {
+  overflow: clip !important;
+}
 
 /* Collapsed */
 .tile.collapsed-h .body,

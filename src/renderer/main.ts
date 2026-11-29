@@ -15,7 +15,7 @@ import { initMenu, showTileMenu } from './menu'
 import { startDrag, startFloatResize } from './drag'
 import { initDriver } from './driver'
 import { initSettings, settingsLoadDialog } from './settings'
-import { applyAppearance } from './appearance'
+import { applyAppearance, blockFontReady } from './appearance'
 import { applyPrefs } from './prefs'
 import { initKeys } from './keys'
 import { initTabs, setHome } from './tabs'
@@ -120,6 +120,8 @@ async function boot() {
   initSettings()
   initKeys()
   initTabs()
+  // The first terminal starts with the block font when it's ready (a few ms); never held for long.
+  await Promise.race([blockFontReady(), new Promise((r) => setTimeout(r, 1000))])
   openTile('terminal', { type: 'slot', at: null, side: 'r' })
   tie.ready()
   void settingsLoadDialog(settingsInfo) // the file didn't load: say so once the UI is up

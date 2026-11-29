@@ -3,6 +3,7 @@ import { S } from './state'
 import { render } from './render'
 import { theme, xtermTheme, uiColors, DEFAULT_THEME } from './themes'
 import { applyBars } from './bars'
+import { blockFamily, updateBlockFont, type BlockInputs } from './blockfont'
 import type { Bars } from '@core/bars'
 
 export interface Appearance {
@@ -67,17 +68,32 @@ function letterSpacing(a: Appearance): number {
   return Math.round(deviceW * (a.cellWidth / 100 - 1))
 }
 
+const blockInputs = (a: Appearance): BlockInputs => ({ stack: fontStack(a.fontFamily), fontSize: a.fontSize, lineHeight: a.lineHeight, letterSpacing: letterSpacing(a) })
+
+// Terminal font stack: the generated block font first once it is loaded and checked for these
+// settings (blockfont.ts; set only after the face loaded: in-range glyphs are invisible before).
 export function termOptions() {
+  const i = blockInputs(current)
+  const block = blockFamily(i)
   return {
     theme: xtermTheme(theme(current.theme)),
     lineHeight: current.lineHeight,
-    fontFamily: fontStack(current.fontFamily),
+    fontFamily: block ? `"${block}", ${i.stack}` : i.stack,
     fontSize: current.fontSize,
-    letterSpacing: letterSpacing(current),
+    letterSpacing: i.letterSpacing,
   }
 }
 
-// Cell width depends on device pixels: re-apply when the window moves to a display with another DPR.
+// Terminals re-read their options (block family ready, gone, or toggled by the harness).
+export function refreshTerminals() {
+  for (const tile of S.tiles.values()) if (tile.kind === 'terminal') tile.surface.appearance?.()
+}
+
+// Block font for the current settings and DPR; resolves once it is ready (or failed).
+export const blockFontReady = () => updateBlockFont(blockInputs(current), refreshTerminals)
+
+// Cell width (and the block font) depend on device pixels: re-apply when the window moves to a
+// display with another DPR.
 function watchDpr() {
   matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => {
     applyAppearance(current)
@@ -112,5 +128,6 @@ export function applyAppearance(a: Appearance) {
   cl.toggle('borderless', !!a.borderless)
   if (a.bars) applyBars(a.bars)
   for (const tile of S.tiles.values()) tile.surface.appearance?.()
+  void blockFontReady() // terminals switch to the new block family once it is loaded
   render() // the bars move the board
 }

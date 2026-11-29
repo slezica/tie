@@ -10,6 +10,8 @@ import { locationUrl } from '@core/guest'
 import { BARS, type Bar } from '@core/bars'
 import { defaultSize } from '@core/barsize'
 import { setBarSize, storedSizes, shownSizes } from './barsize'
+import { blockInfo, setBlockDisabled } from './blockfont'
+import { refreshTerminals } from './appearance'
 
 interface Params {
   id?: TileId
@@ -28,6 +30,7 @@ interface Params {
   float?: boolean
   shelve?: boolean
   shelved?: boolean
+  on?: boolean // block-font (dev)
   focus?: boolean // add, replace, move: give the tile input
   tab?: string // add, move: target tab (`s1`..., 1-based position, or `new`)
   swap?: TileId // move: exchange places with this tile (same tab)
@@ -241,6 +244,7 @@ const methods: Record<string, (p: Params) => unknown> = {
     revealed: S.revealed,
     selected: [...S.selected],
     barSizes: { stored: storedSizes(), shown: shownSizes() },
+    blockFont: blockInfo(),
   }),
   // Harness (dev builds only): a bar's size set as a resize ending would (clamped to today's limits,
   // applied, persisted to the UI state file). px null: the default (as a double-click).
@@ -249,6 +253,13 @@ const methods: Record<string, (p: Params) => unknown> = {
     const bar = p.bar as Bar
     setBarSize(bar, typeof p.px === 'number' ? p.px : defaultSize(bar))
     return { stored: storedSizes(), shown: shownSizes() }
+  },
+  // Harness (dev builds only): the terminal block font off (stock glyphs) or on again, applied to
+  // every terminal now (TERMINALS.md "Block font"). Returns its state.
+  'block-font': (p) => {
+    setBlockDisabled(p.on === false)
+    refreshTerminals()
+    return blockInfo()
   },
 }
 
@@ -280,7 +291,7 @@ async function resolveOpen(p: Params) {
 }
 
 // Harness methods, refused outside dev builds.
-const DEV_ONLY = new Set(['state', 'bar-size'])
+const DEV_ONLY = new Set(['state', 'bar-size', 'block-font'])
 
 export function initDriver(o: { dev: boolean }) {
   devBuild = o.dev
