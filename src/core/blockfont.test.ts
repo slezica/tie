@@ -129,7 +129,7 @@ describe('block font writer', () => {
 
   it('covers the whole scope, nothing outside it', () => {
     const want = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
-    // Shades U+2591–2593 stay on the font's own glyphs (PENDING 47).
+    // Shades U+2591–2593: the shade font (core/shadefont.ts).
     const scope = [...want(0x2500, 0x2590), ...want(0x2594, 0x259f), ...want(0x2800, 0x28ff), ...want(0xe0b0, 0xe0bf), ...want(0x1fb00, 0x1fb3b), ...want(0x1fb70, 0x1fb8b), SENTINEL]
     expect(font.cps).toEqual(scope)
     expect(unicodeRange([0x2500, 0x2501, 0x2503, 0x1fb00])).toBe('U+2500-2501, U+2503, U+1FB00')

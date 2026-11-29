@@ -1,7 +1,8 @@
 // Minimal TrueType writer for the generated terminal block font (TERMINALS.md "Block font").
-// Conventional tables only (head, hhea, maxp, OS/2, hmtx, cmap (3,1,4) + (3,10,12), glyf, loca,
-// name, post v3): no variation or color tables, so the font stays on CoreText (ENGINE.md). Glyph
-// bounds are exact (the outline's coordinates). Pure: no DOM.
+// Conventional tables (head, hhea, maxp, OS/2, hmtx, cmap (3,1,4) + (3,10,12), glyf, loca, name,
+// post v3): the block font has nothing else, so it stays on CoreText (ENGINE.md). The shade font
+// adds COLR v1 + CPAL (`colrTable`, `cpalTable`: core/shadefont.ts). Glyph bounds are exact (the
+// outline's coordinates). Pure: no DOM.
 
 export interface Pt {
   x: number
@@ -18,8 +19,9 @@ export interface FontGlyph {
 
 export const TABLES = ['OS/2', 'cmap', 'glyf', 'head', 'hhea', 'hmtx', 'loca', 'maxp', 'name', 'post']
 
-// glyphs: sorted by code point, unique. Glyph 0 (.notdef) is added empty, advance `notdefAdv`.
-export function writeFont(name: string, upm: number, glyphs: FontGlyph[], notdefAdv: number): Uint8Array {
+// glyphs: sorted by code point, unique; glyph i + 1 maps cps[i]. Glyph 0 (.notdef) is added empty,
+// advance `notdefAdv`. `extra`: more tables, as written (COLR, CPAL).
+export function writeFont(name: string, upm: number, glyphs: FontGlyph[], notdefAdv: number, extra: Record<string, Uint8Array> = {}): Uint8Array {
   const n = glyphs.length + 1
   const bounds = glyphs.map(glyphBounds)
 
@@ -90,7 +92,54 @@ export function writeFont(name: string, upm: number, glyphs: FontGlyph[], notdef
   post.u32(0x00030000).u32(0).i16(0).i16(0).u32(1).u32(0).u32(0).u32(0).u32(0) // v3, monospaced
 
   const tables: Record<string, Writer> = { 'OS/2': os2, cmap: cmap(cps), glyf, head, hhea, hmtx, loca, maxp, name: nameTable(name), post }
+  for (const [tag, bytes] of Object.entries(extra)) tables[tag] = new Writer().raw(bytes)
   return sfnt(tables)
+}
+
+// --- COLR v1 / CPAL ---------------------------------------------------------------------------------
+// Color glyph: the glyph's own outline (PaintGlyph of itself) filled with a horizontal linear
+// gradient of the text colour (palette index 0xFFFF) at per-stop alphas. Stops: x in font units
+// (increasing), alpha 0..1; padded beyond the ends.
+export interface ColorGlyph {
+  gid: number
+  stops: { x: number; alpha: number }[]
+}
+export const FOREGROUND = 0xffff
+
+const f2dot14 = (v: number) => Math.round(v * 16384)
+
+// COLR version 1: BaseGlyphList (PaintGlyph → PaintLinearGradient → ColorLine) and a ClipList with
+// one box for every color glyph (the box sets the glyph's bounds for the rasterizer).
+export function colrTable(glyphs: ColorGlyph[], clip: [number, number, number, number]): Uint8Array {
+  const sorted = [...glyphs].sort((a, b) => a.gid - b.gid)
+  const paints = sorted.map((g) => {
+    const x0 = Math.round(g.stops[0].x)
+    const x1 = Math.round(g.stops[g.stops.length - 1].x)
+    const p = new Writer()
+    p.u8(10).u24(6).u16(g.gid) // PaintGlyph: the gradient at +6, clipped to this glyph's outline
+    p.u8(4).u24(16).i16(x0).i16(0).i16(x1).i16(0).i16(x0).i16(1000) // PaintLinearGradient (p2 above p0: horizontal), ColorLine at +16
+    p.u8(0).u16(g.stops.length) // ColorLine: extend pad
+    for (const s of g.stops) p.i16(f2dot14((s.x - x0) / (x1 - x0))).u16(FOREGROUND).i16(f2dot14(s.alpha))
+    return p.bytes()
+  })
+  const list = new Writer() // BaseGlyphList
+  list.u32(sorted.length)
+  let off = 4 + sorted.length * 6
+  sorted.forEach((g, i) => (list.u16(g.gid).u32(off), (off += paints[i].length)))
+  for (const p of paints) list.raw(p)
+  const clips = new Writer() // ClipList format 1, one Clip, ClipBox format 1
+  clips.u8(1).u32(1).u16(sorted[0].gid).u16(sorted[sorted.length - 1].gid).u24(12)
+  clips.u8(1).i16(clip[0]).i16(clip[1]).i16(clip[2]).i16(clip[3])
+  const head = 34
+  const w = new Writer()
+  w.u16(1).u16(0).u32(0).u32(0).u16(0) // version 1; no v0 base glyphs or layers
+  w.u32(head).u32(0).u32(head + list.len).u32(0).u32(0) // BaseGlyphList, no LayerList, ClipList, no variations
+  return w.raw(list.bytes()).raw(clips.bytes()).bytes()
+}
+
+// CPAL version 0: one palette, one entry (opaque black; the glyphs use the text colour, 0xFFFF).
+export function cpalTable(): Uint8Array {
+  return new Writer().u16(0).u16(1).u16(1).u16(1).u32(14).u16(0).raw([0, 0, 0, 255]).bytes()
 }
 
 type Box = [number, number, number, number]
@@ -208,6 +257,10 @@ class Writer {
   i16(x: number) {
     if (!Number.isInteger(x) || x < -32768 || x > 32767) throw new Error(`sfnt: not an int16: ${x}`)
     return this.u16(x & 0xffff)
+  }
+  u24(x: number) {
+    this.a.push((x >> 16) & 0xff, (x >> 8) & 0xff, x & 0xff)
+    return this
   }
   u32(x: number) {
     this.a.push((x >>> 24) & 0xff, (x >>> 16) & 0xff, (x >>> 8) & 0xff, x & 0xff)

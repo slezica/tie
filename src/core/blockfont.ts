@@ -22,7 +22,7 @@ export interface Cell {
   advance: number // CSS px: the primary font's `W` (block cells merge into spans like text)
 }
 
-// Shades U+2591–2593 are not generated (stock glyphs): no alpha in a font, patterns not good enough yet (PENDING 47).
+// Shades U+2591–2593: a second font (core/shadefont.ts: color glyphs, flat tones).
 export type Group = 'blocks' | 'box' | 'powerline' | 'legacy' | 'braille'
 export const GROUPS: Group[] = ['blocks', 'box', 'powerline', 'legacy', 'braille']
 
@@ -35,9 +35,9 @@ export interface Glyph {
 // Overdraw on cell boundaries, device px.
 export const OVER = { top: 2, bottom: 2, right: 1, left: 0 }
 
-// Cell geometry in font units with the snapping rules.
-export function geometry(c: Cell) {
-  const u = UPM / c.fontSize
+// Cell geometry in font units with the snapping rules (`upm`: the shade font picks its own).
+export function geometry(c: Cell, upm = UPM) {
+  const u = upm / c.fontSize
   const d = u / c.dpr
   const W = c.cellW * u
   const H = c.cellH * u
@@ -56,7 +56,7 @@ type Geo = ReturnType<typeof geometry>
 const R = (g: Geo, x0: number, y0: number, x1: number, y1: number): Rect => [g.X(x0), g.Y(y1), g.X(x1), g.Y(y0)]
 const rects = (rs: Rect[]): Contour[] => unionRects(rs.map((r) => r.map(Math.round) as Rect))
 
-// --- G1 blocks U+2580–259F (not the shades) -------------------------------------------------------
+// --- G1 blocks U+2580–259F (shades: core/shadefont.ts) ------------------------------------------
 function blocks(g: Geo, add: (cp: number, c: Contour[]) => void) {
   const fr = (cp: number, ...rs: [number, number, number, number][]) => add(cp, rects(rs.map((r) => R(g, ...r))))
   fr(0x2580, [0, 0, 1, 0.5])
