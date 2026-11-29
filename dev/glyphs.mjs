@@ -35,21 +35,24 @@ try {
   await ctx.page.waitForSelector('.tab')
   await h.resizeWindow(ctx, 1600, 1300)
   const [boot] = (await h.list(ctx)).tiles.map((t) => t.id)
-  const id = (await ctx.tie('add', 'terminal', '--cmd', `printf '\\033[?25l'; node ${join(ROOT, 'dev/samples/glyphs.mjs')}; exec sleep 100000`)).id
-  await ctx.tie('close', '--tile', boot)
-  await h.waitText(ctx, id, /G6 Braille/, 8000)
-  const font = await h.waitFor(ctx, async () => ((await h.state(ctx)).blockFont.status === 'ready' ? (await h.state(ctx)).blockFont : null), 'block font ready')
-  const shoot = async (s) => {
-    const g = await h.termGeometry(ctx, id)
-    const clip = { x: Math.floor(g.left), y: Math.floor(g.rows[s.row]), width: Math.ceil(Math.min(g.width, 84 * g.cellW)), height: Math.ceil(g.rows[s.row + s.rows] ?? g.rows[s.row] + s.rows * g.cellH) - Math.floor(g.rows[s.row]) }
-    return (await ctx.page.screenshot({ clip, scale: 'device' })).toString('base64')
-  }
+  // One terminal per group (the sheet may not fit the window at large sizes): rows 0 .. its rows.
+  let prev = boot
   const shots = {}
-  for (const on of [false, true]) {
-    await rpc(fresh.instance, 'block-font', { on })
-    await h.waitBlockFont(ctx, id, on)
-    for (const s of sections) if (!o.group || o.group === s.id) (shots[s.id] ??= {})[on ? 'on' : 'off'] = await shoot(s)
+  for (const s of sections) {
+    if (o.group && o.group !== s.id) continue
+    const id = (await ctx.tie('add', 'terminal', '--cmd', `printf '\\033[?25l'; node ${join(ROOT, 'dev/samples/glyphs.mjs')} ${s.id}; exec sleep 100000`)).id
+    await ctx.tie('close', '--tile', prev)
+    prev = id
+    await h.waitText(ctx, id, new RegExp(s.title.split(' ')[0]), 8000)
+    for (const on of [false, true]) {
+      await rpc(fresh.instance, 'block-font', { on })
+      await h.waitBlockFont(ctx, id, on)
+      const g = await h.termGeometry(ctx, id)
+      const clip = { x: Math.floor(g.left), y: Math.floor(g.rows[0]), width: Math.ceil(Math.min(g.width, 84 * g.cellW)), height: Math.ceil(g.rows[s.rows]) - Math.floor(g.rows[0]) }
+      ;(shots[s.id] ??= {})[on ? 'on' : 'off'] = (await ctx.page.screenshot({ clip, scale: 'device' })).toString('base64')
+    }
   }
+  const font = (await h.state(ctx)).blockFont
   for (const [gid, { off, on }] of Object.entries(shots)) {
     const png = await sideBySide(ctx.page, off, on)
     const file = join(outDir, `${gid}.png`)
