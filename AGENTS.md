@@ -65,9 +65,10 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `barsize.ts`: bar sizes: `BarSizes`, limits `HBAR` / `VBAR` (minimum 40 every bar), `defaultSizes`, `clampStored` (static), `minSize` / `shownSize` / `maxSize` (window: side bars ≤ 30%), `barScale` (horizontal content scale: size / 40, 1x to 1.5x), `barForm` / `LIST_MIN` (side bar narrow / list), `narrowScale` (narrow side bar's shelf / templates scale: `barScale`'s formula), `cleanSizes` (untrusted payload), `parseUiState` / `uiStateText` (the UI state file) (main + renderer).
   - `settings.ts`: `Settings`, `DEFAULTS`, `THEME_ALIASES`, `sanitize`, `parseSettings` (file text → settings, `toolbar` migrated), `fileChanged`, `validateSettings(s, executable)`, `parseCommand`, `TERMINAL_TITLES` (main).
   - `zoom.ts`: page zoom `ZOOM_STEPS`, `zoomStep(factor, dir)`, `zoomLabel` (renderer).
-  - `sfnt.ts`: TrueType writer `writeFont` (conventional tables, cmap 4 + 12, quadratic glyphs, exact bounds), `TABLES`, `glyphBounds`, `checksum` (renderer `blockfont.ts`).
+  - `sfnt.ts`: TrueType writer `writeFont` (conventional tables, cmap 4 + 12, quadratic glyphs, exact bounds; `extra` tables), `TABLES`, `glyphBounds`, `checksum`; color glyphs `colrTable` (COLR v1: PaintGlyph → linear gradient of the text colour, ClipList), `cpalTable` (renderer `blockfont.ts`).
   - `outline.ts`: outline geometry: `unionRects` (non-overlapping clockwise outlines), `clipHalf` / `clipRect`, `band`, `splice` (convex pieces sharing an edge → one outline), `arc` (quadratic ellipse arcs), `round`.
-  - `blockfont.ts`: block font: `geometry(Cell)` (units, snapping, overdraw `OVER`), `lines` (shared box line positions), `blockGlyphs` (groups `GROUPS`: blocks, box, powerline, legacy, braille; shades not generated), `SENTINEL`, `unicodeRange`, `buildBlockFont` (renderer `blockfont.ts`; `TERMINALS.md` "Block font").
+  - `blockfont.ts`: block font: `geometry(Cell)` (units, snapping, overdraw `OVER`), `lines` (shared box line positions), `blockGlyphs` (groups `GROUPS`: blocks, box, powerline, legacy, braille; shades: `shadefont.ts`), `SENTINEL`, `unicodeRange`, `buildBlockFont` (renderer `blockfont.ts`; `TERMINALS.md` "Block font").
+  - `shadefont.ts`: shade face ░▒▓: `SHADES` (tones), `shadeGeometry` (UPM `shadeUpm`, outline box, tall clip box `CLIP`), `shadeStops` (1 device px transmittance ramps `rampAlpha` left of each edge), `buildShadeFont` (COLR v1 + CPAL) (renderer `blockfont.ts`; `TERMINALS.md` "Block font" Shades).
   - `contrast.ts`: WCAG `ratio`, `mix`, `darkenTo`, `mixFor`; `lightColors` (light themes' contrast floors: UI text 7:1, accent 4.5:1, mix shares for muted / faint / viewer secondary colors, board dim) (renderer `themes.ts` `uiColors`).
   - `cli.test.ts`: `bin/tie` argument errors (subprocess, no socket), help sections.
   - `docs.test.ts`: tree rules: `SECURITY.md` cites only existing scenarios; `ipcMain` and Electron `shell` only in `main/security.ts`.
@@ -119,7 +120,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `close.ts`: user closes (`requestCloseTile`, `requestCloseGroup`, `requestCloseTab`): busy terminals confirm, browser beforeunload; `runningIn`, `runningList`.
   - `driver.ts`: `initDriver`: socket methods → ops.
   - `themes.ts`: `THEMES` (`Theme {label, dark, accent, palette, code?}`: `code` = viewer code token colors, else ANSI fallback), `xtermTheme`, `uiColors` (UI text / accent / mix shares: light themes floored). `appearance.ts`: colors, fonts, window classes, bars layout (→ `applyBars`), `termOptions` (block family first once ready), `blockFontReady`, `refreshTerminals`.
-  - `blockfont.ts`: terminal block font: hidden probe xterm (cell, baseline), generate (`@core/blockfont`), `FontFace` from an ArrayBuffer, self-check (cell, baseline, sentinel 3 W), old face deleted; `updateBlockFont`, `blockFamily`, `blockInfo` (`tie state`), `setBlockDisabled` (dev `block-font`).
+  - `blockfont.ts`: terminal block font: hidden probe xterm (cell, baseline), generate (`@core/blockfont`), `FontFace` from an ArrayBuffer, self-check (cell, baseline, sentinel 3 W); shade face in the same family (`loadShades`, canvas check `measureShades`: failure = stock shades); old faces deleted; `updateBlockFont`, `blockFamily`, `blockInfo` (`tie state`), `setBlockDisabled` (dev `block-font`).
   - `icons.ts`: SVGs (`ICON` buttons, `GLYPH` tile / template icons), `SHELLS`, `Icon`, `iconHtml`.
   - `main.ts`: boot, delegated tile events, OS-drag shield.
 - `native/peer/`: `peer.cc` (`peerOf(fd)`, `parentOf(pid)`, `childrenOf(pid)`: libproc `proc_listchildpids`, `nameOf(pid)`: `proc_name`), `binding.gyp`, `index.js` / `.d.ts`; local dependency `tie-peer`.
@@ -129,7 +130,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `helpers.mjs`: scenario helpers (`h`; table in `HARNESS.md`), check counter `checkCount`.
   - `drive.mjs`: scenario runner (`checks=N`, fails at 0; leak check; `ctx.restart()`: same instance again; `ctx.detach()` / `attach()`: Playwright off / on, hidden-window scenarios). `e2e.mjs`: `test --e2e` (parallel, selection, leak total, `--strict-leaks`).
   - `scenarios/*.mjs`: e2e, named by feature, one glob each: `layout-*`, `keys*`, `tabs*`, `shelf*`, `templates`, `viewer-*`, `content-*`, `markdown*`, `html*`, `browser*`, `cwd-*`, `terminal*`, `cli*`, `settings*`, `picker*`, `sec-*`; plus `close-busy`, `css-changes` (`tie-dev css-changes`), `engine` (engine assumption probes, `ENGINE.md`), `lifecycle`, `menu`, `ping`, `quit`.
-  - `glyphs.mjs`: `tie-dev glyphs` (glyph sheet per group, stock vs block font). `samples/glyphs.mjs`: the sheet (`node dev/samples/glyphs.mjs [group]`).
+  - `glyphs.mjs`: `tie-dev glyphs` (glyph sheet per group, stock vs block font; shades: zoom crops + tone report). `samples/glyphs.mjs`: the sheet (`node dev/samples/glyphs.mjs [group]`, `shades()` fields). `tone.mjs`: `shadeTone` (a shade field's tone, evenness, extents from a screenshot; `glyphs`, `terminal-glyphs`).
   - `viewers.mjs` (+ `viewers.d.mts`): viewer build, `--watch` for hot mode. `mdpage.mjs`: standalone markdown page. `themeshot.mjs`: `tie-dev themeshot` (theme screenshots). `samples/`: viewer fixtures (`markdown.md`; `theme.md`, `theme.py`, `theme-terminal.sh`: themeshot screen).
   - `frames.mjs`, `layout.mjs`, `screenshot.mjs`: `tie-dev frames | layout | screenshot`. `css-changes.mjs`: `tie-dev css-changes` (devtools CSS edits → diff vs `style.css`). `ptydump.sh`: pty wedge snapshot.
   - `package-check.mjs` (fuses + smoke), `install-check.sh` (`tie-dev check-install`), `electron-check.mjs`.
@@ -232,7 +233,8 @@ Commands:
                            --contrast: WCAG ratio table per UI role (contrast.txt beside the PNGs)
   glyphs [--group G] [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]
                            Terminal glyph sheet (dev/samples/glyphs.mjs) with stock glyphs vs the block font,
-                           one side-by-side PNG per group (default tmp/glyphs/<group>.png); fresh instance
+                           one side-by-side PNG per group (default tmp/glyphs/<group>.png); shades: also ×4 zoom crops
+                           and a tone / evenness report per field (dev/tone.mjs); fresh instance
   drive <scenario|-> [--attach] [--keep]
                            Run Playwright scenario (file in dev/scenarios, path, or - for stdin).
                            Fresh instance by default; --attach uses running instance;

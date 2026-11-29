@@ -22,11 +22,12 @@ Symptom: QR codes printed by `qr` and `offer` (half blocks `█▀▄`) show hor
 6. First pass covers every character that benefits (scope below), not blocks only.
 7. Accepted trade-off: a run of blocks bleeds 1 device px into a following default-background cell.
 8. Shades (G2) removed after the first pass (2026-11-29): stripes not good enough; the main use case (QR) doesn't need them. Stock glyphs meanwhile; `PENDING.md` 47 ("Shades" below).
+9. Shades (G2) back the same day as a second face: COLR v1 flat tones with transmittance edge ramps (S4e, "Shades" → "Shipped").
 
 # Pending
 
 1. Engine dependency check: done, safe with probes (section below). Implemented 2026-11-28 ("Implementation").
-2. Scope: G1, G3–G6 shipped; G2 shades removed (Settled 8).
+2. Scope: G1–G6 shipped; G2 shades as a second, color face (Settled 9).
 3. Sixel support (`@xterm/addon-image` 0.9.0): independent of the glyph fix.
 
 # Scope proposal (first pass)
@@ -185,6 +186,59 @@ Options, none tried beyond the first:
 - S2. Coarse dot dither repeating per cell (2 or 4 columns per cell, so it tiles whatever the position); soft vertical edges accepted. Closest to stock; needs density calibration per size; may shimmer at 1x.
 - S3. Stock glyphs (current): row gaps; shades shorter than generated blocks in mixed runs (`███▓▒░`).
 - S4. Second tiny color font (COLR v1: text colour at an alpha): real flat tone. Takes Chromium's other rasterizer (Fontations: the path R2 avoids); seams likely where cells meet. Untested, low confidence.
+
+## Strategies tried (2026-11-29)
+
+Harness: `tie-dev glyphs --group shades` (sheet, zoom crops, tone report: `dev/tone.mjs`), prototypes injected as a face in the block family (scripts in the session scratchpad, not kept; prototype fonts built with fontTools). Tone = mean coverage of the fg-bg distance (encoded sRGB). `sm` = range of per-device-row / per-column means after a 4 device px box (row gaps, seam lines); `line` = largest raw column mean minus the tone. Tie default (Menlo 12, line height 1.15), 2x; cell 7.2 × 17 CSS px (14.4 device px wide: every cell at another sub-pixel phase).
+
+| # | Strategy | Tone ░ / ▒ / ▓ | ▒ sm row / col | col `line` ░ / ▒ / ▓ | Verdict |
+|---|---|---|---|---|---|
+| S3 | Stock glyphs (Menlo's dither) | .39 / .72 / .80 | .739 / .073 | .39 / .12 / .21 | Rejected: row gaps (ext bottom 0–.39), dense, shorter than █ |
+| S1a | Stripes (device rows: ░ 1 in 4, ▒ 1 in 2, ▓ 3 in 4), no right overdraw | .38 / .72 / .85 | .002 / .011 | .02 / .04 / .03 | Rejected: scanlines; swell makes it dense; ░ ▓ uneven at row boundaries (row sm .36 / .14: 34 rows not a multiple of 4) |
+| S1b | Stripes thinned by the swell (0.45 device px) | .26 / .48 / .73 | .003 / .006 | .02 / .02 / .04 | Rejected: tones right, still scanlines; ░ ▓ row sm .24 / .26 (phase restarts each row) |
+| S2a | Dot dither per cell (2 × 2 Bayer, period ≈ 2 device px, dots at fractional x) | .47 / .80 / .88 | .055 / .109 | .47 / .15 / .20 | Rejected: moiré columns (dots blur differently per cell), dense |
+| S2b | Same, dots thinned 0.45 | .27 / .47 / .66 | .001 / .047 | .27 / .13 / .32 | Rejected: moiré columns |
+| S4a | COLR flat α (text colour), cell-exact | .25 / .49 / .74 | .000 / .100 | .15 / .29 / .44 | Rejected: a bright or dark line at every seam. Color glyphs are cached at whole device px: cells overlap or gap by up to 1 px |
+| S4b | COLR, transmittance ramps 2 / 4 px centred on edges | .25 / .50 / .74–.75 | .000 / .089 (r 2), .086 (r 4) | .07–.13 / .04–.06 | Rejected: same snapping, ramps meet off by up to 1 px |
+| S4c | COLR flat α, tall clip box (> 256 device px: drawn as paths at exact x) | .25 / .50 / .74 | .000 / .015 | .02 / .06 / .14 | Rejected: exact positions, but source-over of two partial pixels at each seam: deficit α² a (1 − a) (light line per cell, worst for ▓) |
+| S4d | Tall clip + transmittance ramps centred on edges (2 px; 1 px) | .25 / .50 / .75 | .000 / .005 | .01 / .01 / .01 | Close: ±2 levels in fields; per-cell spans: col `line` .13 (1 px centred: the next cell's background covers the right half of the ramp) |
+| S4e | Tall clip, ramps 1 device px left of each edge, outline 1 px past the ramps | .25 / .50 / .75 | .000 / .001 | .00 / .00 / .01 | Shipped: ±1 level; per-cell spans .01. Without the outline margin: ±4 levels (its antialiased edge cut into the ramp) |
+
+S4e across configs (tone; worst `sm`; per-cell ▒ `line`):
+
+| Config | ░ | ▒ | ▓ | worst sm | per-cell |
+|---|---|---|---|---|---|
+| default 2x | .252 | .499 | .751 | .002 | .005 |
+| default 1x (`TIE_SCALE=1`) | .25 | .50 | .75 | .001 | .01 |
+| MesloLGS NF Mono 13, 2x | .25 | .50 | .75 | .002 | .01 |
+| MesloLGS NF Mono 16, line height 1.3 | .25 | .50 | .75 | .002 | .01 |
+| Menlo 14, cell width 110 %, `antialiased` | .25 | .50 | .75 | .002 | .01 |
+
+Stock in the same configs: tones .14–.45 / .36–.77 / .54–.85, row sm .2–.94 (row gaps).
+
+## Shipped (S4e)
+
+`core/shadefont.ts`, `TERMINALS.md` "Block font" → Shades, `ENGINE.md` rows.
+
+- Second face, same family as the block font, `unicode-range: U+2591-2593`: the block font stays a conventional TrueType on CoreText (R2); only the shades take Fontations.
+- Glyph: the cell (top / bottom overdraw as the blocks) as a PaintGlyph of itself, filled with a horizontal linear gradient of palette index 0xFFFF (text colour) at the shade's alpha; ramps `α(s) = 1 − (1 − α)^s` over 1 device px left of each cell edge (8 stops each). Two neighbours' transmittances multiply to `1 − α` exactly at each pixel centre (gradients are point-sampled), whatever the sub-pixel position.
+- Ramps left of the edge, not centred: a later span's background (per-cell colours) covers what lies right of its edge; the left ramp is drawn by the later cell, over its neighbour.
+- Exact x needs the path route: Skia caches color glyphs in its atlas at whole device px; glyphs whose bounds exceed 256 device px are drawn as paths at their exact position. The COLR clip box sets the bounds: `CLIP` 288 device px tall (clip box 100 px each side of the cell → snapped, 110 → exact).
+- Self-check on a default canvas (same raster path as the rows; a `willReadFrequently` canvas is CPU-rastered and snaps): tone ±.03, deviation along a run ≤ .04, cell top / bottom rows, text colour. Failure: stock shades only, `[font]`.
+- Unchanged: dim halves the alpha like any glyph, bold / italic use the same face (weight / slope ranges), inverse and selection fine (sheet).
+
+Cost (in-page bench: 150 × 50 one-cell spans, insert to a finished screenshot; offscreen harness, 2x, a game loading the GPU meanwhile: rough):
+
+| Grid of 7500 cells | Stock ▒ | Shade face ▒ | █ (block font) |
+|---|---|---|---|
+| One colour | 120–150 ms | 390–400 ms (main thread ~+200 ms) | — |
+| Every cell its own colour | 470–490 ms | 1.0–1.5 s | 95–125 ms |
+
+- Path-drawn color glyphs cost per instance (~30 µs main thread, more in raster) and per new (glyph, colour) pair; atlas glyphs (S4a / S4b) are cached and cheap after the first frame, but seam.
+- Clip box shape: tall boxes (bounds = the text's ink overflow, past the row) made a terminal screen of new colours 4–8× slower than wide ones in the terminal runs (rows overlap in raster); shipped wide. Box size beyond the limit made no clear difference in the bench.
+- So a screen full of shades repaints ~2–3× slower than with stock glyphs; bars, meters and small areas: no visible difference. Accepted for the look; a setting (stock shades) if it bites (`PENDING.md` 47).
+
+Weak points: the trailing cell of a run fades over its last device px; the first cell paints 1 device px of tone into its left neighbour; relies on two Skia behaviours (atlas limit, point-sampled gradients) and the GPU raster path (CPU raster: check fails, stock shades).
 
 # Upstream status (2026-10-24)
 

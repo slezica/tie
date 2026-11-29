@@ -5,8 +5,8 @@ Notes per release: what changed for the user, and what still needs a manual chec
 ## Unreleased
 
 - Terminals: block, box-drawing, powerline, legacy-computing (sextants, eighths) and Braille characters fill the cell: QR codes, bars and fields without gaps between rows, table lines that join (light, heavy, double, rounded), powerline segments the height of the row, Braille plots evenly spaced. Tie draws them with a font it generates for the current font, size, line height and display (`TERMINALS.md` "Block font"). If that font can't be used, terminals keep the stock glyphs and the log says why (`[font]`).
-- Shade characters `░▒▓` are unchanged (the font's own glyphs, with row gaps).
-- Dev: `tie-dev glyphs`: glyph sheet with stock glyphs vs the block font, one image per group.
+- Shade characters `░▒▓`: even 25 / 50 / 75 % tones of the text colour, the full cell like the blocks beside them (no row gaps, no dither pattern, no lines between cells), from a small second generated font with color glyphs (`TERMINALS.md` "Block font" Shades). If it can't be used, shades keep the font's own glyphs and the log says why (`[font]`).
+- Dev: `tie-dev glyphs`: glyph sheet with stock glyphs vs the block font, one image per group; shades: zoom crops and a tone / evenness report.
 
 Manual testing:
 
@@ -15,6 +15,8 @@ Manual testing:
 - macOS System Settings font smoothing on / off: no seams in a block field or QR.
 - Settings preview: dragging the font size / line height: stock glyphs for a moment, then the block font (no lasting gaps).
 - Dim (`ESC[2m`) blocks: stripes at cell edges (known, as with stock fonts).
+- Shades in a real window (GPU raster): fields of `░▒▓`, `███▓▒░`, a progress bar, btop's tty graph mode; no lines between cells at 2x and 1x. Also `tie state` `blockFont.shades` is `ready`.
+- Shades with many distinct truecolor colours (e.g. `lolcat` over shades, image-to-text with shades): first display of each new colour is slower (`TERMINALS.md` known limits); check it stays acceptable.
 
 ## 0.10.0 (2026-11-25)
 

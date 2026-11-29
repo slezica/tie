@@ -40,7 +40,8 @@ Commands:
                            --contrast: WCAG ratio table per UI role (contrast.txt beside the PNGs)
   glyphs [--group G] [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]
                            Terminal glyph sheet (dev/samples/glyphs.mjs) with stock glyphs vs the block font,
-                           one side-by-side PNG per group (default tmp/glyphs/<group>.png); fresh instance
+                           one side-by-side PNG per group (default tmp/glyphs/<group>.png); shades: also ×4 zoom crops
+                           and a tone / evenness report per field (dev/tone.mjs); fresh instance
   drive <scenario|-> [--attach] [--keep]
                            Run Playwright scenario (file in dev/scenarios, path, or - for stdin).
                            Fresh instance by default; --attach uses running instance;
