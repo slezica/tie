@@ -18,7 +18,8 @@ export default async (ctx, h) => {
   h.assert((await h.cssVar(ctx, '--tile-font-size')) === '32px', `font size applied at boot, clamped (${await h.cssVar(ctx, '--tile-font-size')})`)
   h.assert((await h.cssVar(ctx, '--tile-line-height')) === '1.2', `line height applied at boot (${await h.cssVar(ctx, '--tile-line-height')})`)
   const font = await ctx.page.evaluate(() => getComputedStyle(document.querySelector('.xterm-rows')).fontFamily)
-  h.assert(font.startsWith('Menlo'), `font applied at boot (${font})`)
+  // The generated block font first (TERMINALS.md "Block font"), then the user's family.
+  h.assert(/^"?TieBlocks\d+"?, Menlo,/.test(font), `font applied at boot, after the block font (${font})`)
   // Cell width 95 %: the terminal's cells are narrower than the font's natural advance (letterSpacing
   // in device px, rounded: within a few percent of 95).
   const [a] = (await h.list(ctx)).tiles.map((t) => t.id)
