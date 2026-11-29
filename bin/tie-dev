@@ -38,6 +38,9 @@ Commands:
                            PNG of a representative screen per theme (all tile kinds, ANSI colors, code tokens,
                            chrome) + <theme>-settings.png (panel); default tmp/themeshot/<theme>.png; fresh instance;
                            --contrast: WCAG ratio table per UI role (contrast.txt beside the PNGs)
+  glyphs [--group G] [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]
+                           Terminal glyph sheet (dev/samples/glyphs.mjs) with stock glyphs vs the block font,
+                           one side-by-side PNG per group (default tmp/glyphs/<group>.png); fresh instance
   drive <scenario|-> [--attach] [--keep]
                            Run Playwright scenario (file in dev/scenarios, path, or - for stdin).
                            Fresh instance by default; --attach uses running instance;
@@ -205,6 +208,9 @@ case "$cmd" in
   themeshot)
     if needs_build; then build; fi
     exec node dev/themeshot.mjs "$@" ;;
+  glyphs)
+    if needs_build; then build; fi
+    exec node dev/glyphs.mjs "$@" ;;
   frames)
     exec node dev/frames.mjs ;;
   css-changes)

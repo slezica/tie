@@ -34,19 +34,26 @@ export async function openSettings(ctx, page) {
   await ctx.page.waitForSelector(`section[data-page="${page}"].current`)
 }
 
-// Bars layout (`bars` setting, core/bars.ts) changed by hand edit (the panel's edit mode: editLayout):
-// the settings file edited (`bars`, plus `extra` keys), the panel opened (banner: changed on disk),
-// Reload, the panel closed. `bars` may be invalid on purpose (→ the default layout). Waits until the
-// layout Tie applied is mounted (each component in its bar) and rendered. Returns that layout.
-export async function setBars(ctx, bars, extra = {}) {
+// Settings changed by hand edit: the settings file edited (`patch` merged over it), the panel opened
+// (banner: changed on disk), Reload, the panel closed. Returns the settings Tie applied.
+export async function setSettings(ctx, patch) {
   const { path } = await ctx.page.evaluate(() => window.tie.settings.get())
-  writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), ...extra, bars }, null, 2))
+  writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), ...patch }, null, 2))
   await openSettings(ctx)
   await ctx.page.waitForSelector('.settings-banner:not([hidden])')
   await ctx.page.locator('.settings-banner .reload').click()
   await ctx.page.waitForSelector('.settings-banner', { state: 'hidden' }) // the panel rebuilt on the file's values
   await ctx.page.locator('.settings .cancel').click()
   await ctx.page.waitForSelector('.settings', { state: 'detached' })
+  return (await ctx.page.evaluate(() => window.tie.settings.get())).settings
+}
+
+// Bars layout (`bars` setting, core/bars.ts) changed by hand edit (the panel's edit mode: editLayout):
+// the settings file edited (`bars`, plus `extra` keys), the panel opened (banner: changed on disk),
+// Reload, the panel closed. `bars` may be invalid on purpose (→ the default layout). Waits until the
+// layout Tie applied is mounted (each component in its bar) and rendered. Returns that layout.
+export async function setBars(ctx, bars, extra = {}) {
+  await setSettings(ctx, { ...extra, bars })
   const applied = (await ctx.page.evaluate(() => window.tie.settings.get())).settings.bars
   await waitFor(ctx, () => ctx.page.evaluate((applied) => Object.entries(applied).every(([bar, g]) => [...g.start, ...g.end].every((c) => document.getElementById(c).closest('.bar')?.dataset.bar === bar)), applied), 'bars layout mounted')
   await settle(ctx)
@@ -442,6 +449,36 @@ export async function paste(ctx, id, text) {
 export const screen = (ctx, id) => ctx.page.evaluate((id) => document.querySelector(`.tile[data-id="${id}"] .xterm-rows`).textContent, id)
 // Visible text of a terminal tile as lines (rendered text, blank space around it trimmed).
 export const lines = (ctx, id) => ctx.page.evaluate((id) => document.querySelector(`.tile[data-id="${id}"] .xterm-rows`).innerText.trim().split('\n'), id)
+
+// Terminal pixel geometry (CSS px, window coords): screen box, cell size (as xterm lays rows out:
+// screen width / cols, row tops from the DOM), DPR, theme colours, the rows' font stack. Cell
+// (col, row) spans x = left + col·cellW, y = rows[row] .. rows[row + 1].
+export const termGeometry = (ctx, id) =>
+  ctx.page.evaluate((id) => {
+    const tile = document.querySelector(`.tile[data-id="${id}"]`)
+    const screen = tile.querySelector('.xterm-screen').getBoundingClientRect()
+    const rows = [...tile.querySelectorAll('.xterm-rows > div')].map((r) => r.getBoundingClientRect())
+    const rowsEl = tile.querySelector('.xterm-rows')
+    const cs = getComputedStyle(rowsEl)
+    const rgb = (c) => c.match(/\d+(\.\d+)?/g).map(Number)
+    let bgEl = rowsEl // first opaque background up the tree
+    while (bgEl && (rgb(getComputedStyle(bgEl).backgroundColor)[3] ?? 1) === 0) bgEl = bgEl.parentElement
+    return {
+      left: screen.left, top: screen.top, width: screen.width, height: screen.height, dpr: devicePixelRatio,
+      rows: [...rows.map((r) => r.top), rows.length ? rows[rows.length - 1].bottom : screen.top],
+      cellH: rows[0]?.height, font: cs.fontFamily, fontSize: cs.fontSize,
+      fg: rgb(cs.color).slice(0, 3), bg: rgb(getComputedStyle(bgEl ?? document.body).backgroundColor).slice(0, 3),
+    }
+  }, id).then(async (g) => {
+    const t = await tileOf(ctx, id)
+    return { ...g, cols: t.term.cols, cellW: g.width / t.term.cols }
+  })
+
+// Wait until a terminal's rows use the block font (`on`) or the stock stack, then rendered.
+export async function waitBlockFont(ctx, id, on = true, ms) {
+  await waitFor(ctx, () => ctx.page.evaluate(([id, on]) => /^"?TieBlocks\d+/.test(getComputedStyle(document.querySelector(`.tile[data-id="${id}"] .xterm-rows`)).fontFamily) === on, [id, on]), `${id} block font ${on ? 'on' : 'off'}`, ms)
+  await settle(ctx)
+}
 
 // Open paste warning, or null: { warnings: ['control'|'run'], preview }.
 export const pasteWarning = (ctx) =>
