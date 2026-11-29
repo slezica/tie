@@ -5,7 +5,7 @@ Notes per release: what changed for the user, and what still needs a manual chec
 ## Unreleased
 
 - Terminals: block, box-drawing, powerline, legacy-computing (sextants, eighths) and Braille characters fill the cell: QR codes, bars and fields without gaps between rows, table lines that join (light, heavy, double, rounded), powerline segments the height of the row, Braille plots evenly spaced. Tie draws them with a font it generates for the current font, size, line height and display (`TERMINALS.md` "Block font"). If that font can't be used, terminals keep the stock glyphs and the log says why (`[font]`).
-- Shade characters `░▒▓` are drawn as fine horizontal stripes (no gaps between rows; a little denser than nominal with font smoothing on).
+- Shade characters `░▒▓` are unchanged (the font's own glyphs, with row gaps).
 - Dev: `tie-dev glyphs`: glyph sheet with stock glyphs vs the block font, one image per group.
 
 Manual testing:

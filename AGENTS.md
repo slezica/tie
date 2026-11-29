@@ -67,7 +67,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `zoom.ts`: page zoom `ZOOM_STEPS`, `zoomStep(factor, dir)`, `zoomLabel` (renderer).
   - `sfnt.ts`: TrueType writer `writeFont` (conventional tables, cmap 4 + 12, quadratic glyphs, exact bounds), `TABLES`, `glyphBounds`, `checksum` (renderer `blockfont.ts`).
   - `outline.ts`: outline geometry: `unionRects` (non-overlapping clockwise outlines), `clipHalf` / `clipRect`, `band`, `splice` (convex pieces sharing an edge → one outline), `arc` (quadratic ellipse arcs), `round`.
-  - `blockfont.ts`: block font: `geometry(Cell)` (units, snapping, overdraw `OVER`), `lines` (shared box line positions), `blockGlyphs` (groups `GROUPS`: blocks, shades, box, powerline, legacy, braille), `SENTINEL`, `unicodeRange`, `buildBlockFont` (renderer `blockfont.ts`; `TERMINALS.md` "Block font").
+  - `blockfont.ts`: block font: `geometry(Cell)` (units, snapping, overdraw `OVER`), `lines` (shared box line positions), `blockGlyphs` (groups `GROUPS`: blocks, box, powerline, legacy, braille; shades not generated), `SENTINEL`, `unicodeRange`, `buildBlockFont` (renderer `blockfont.ts`; `TERMINALS.md` "Block font").
   - `contrast.ts`: WCAG `ratio`, `mix`, `darkenTo`, `mixFor`; `lightColors` (light themes' contrast floors: UI text 7:1, accent 4.5:1, mix shares for muted / faint / viewer secondary colors, board dim) (renderer `themes.ts` `uiColors`).
   - `cli.test.ts`: `bin/tie` argument errors (subprocess, no socket), help sections.
   - `docs.test.ts`: tree rules: `SECURITY.md` cites only existing scenarios; `ipcMain` and Electron `shell` only in `main/security.ts`.

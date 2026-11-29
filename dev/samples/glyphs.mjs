@@ -68,7 +68,7 @@ export function sheet() {
     range(0x2580, 0x259f).filter((c) => !'░▒▓'.includes(c)).join(''),
     ...q.map((r, i) => `${r}   ${field('█', 12, q.length)[i]}   ${i % 2 ? '▀'.repeat(12) : '▄'.repeat(12)}`),
   ])
-  add('shades', 'G2 shades U+2591–2593', field(`${'░'.repeat(10)}  ${'▒'.repeat(10)}  ${'▓'.repeat(10)}  ${'█'.repeat(10)}`, 1, 4))
+  add('shades', 'G2 shades U+2591–2593 (stock: not in the block font)', field(`${'░'.repeat(10)}  ${'▒'.repeat(10)}  ${'▓'.repeat(10)}  ${'█'.repeat(10)}`, 1, 4))
   add('box', 'G3 box drawing U+2500–257F', [
     ...spaced(range(0x2500, 0x257f), 32),
     '┌───┬───┐ ┏━━━┳━━━┓ ╔═══╦═══╗ ╭───┬───╮ ┍━━━┯━━━┑ ╓───╥───╖ ╒═══╤═══╕',

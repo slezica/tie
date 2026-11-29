@@ -22,8 +22,9 @@ export interface Cell {
   advance: number // CSS px: the primary font's `W` (block cells merge into spans like text)
 }
 
-export type Group = 'blocks' | 'shades' | 'box' | 'powerline' | 'legacy' | 'braille'
-export const GROUPS: Group[] = ['blocks', 'shades', 'box', 'powerline', 'legacy', 'braille']
+// Shades U+2591–2593 are not generated (stock glyphs): no alpha in a font, patterns not good enough yet (PENDING 47).
+export type Group = 'blocks' | 'box' | 'powerline' | 'legacy' | 'braille'
+export const GROUPS: Group[] = ['blocks', 'box', 'powerline', 'legacy', 'braille']
 
 export interface Glyph {
   cp: number
@@ -55,7 +56,7 @@ type Geo = ReturnType<typeof geometry>
 const R = (g: Geo, x0: number, y0: number, x1: number, y1: number): Rect => [g.X(x0), g.Y(y1), g.X(x1), g.Y(y0)]
 const rects = (rs: Rect[]): Contour[] => unionRects(rs.map((r) => r.map(Math.round) as Rect))
 
-// --- G1 blocks U+2580–259F (shades: G2) -------------------------------------------------------
+// --- G1 blocks U+2580–259F (not the shades) -------------------------------------------------------
 function blocks(g: Geo, add: (cp: number, c: Contour[]) => void) {
   const fr = (cp: number, ...rs: [number, number, number, number][]) => add(cp, rects(rs.map((r) => R(g, ...r))))
   fr(0x2580, [0, 0, 1, 0.5])
@@ -67,23 +68,6 @@ function blocks(g: Geo, add: (cp: number, c: Contour[]) => void) {
   const Q: Record<string, [number, number, number, number]> = { a: [0, 0, 0.5, 0.5], b: [0.5, 0, 1, 0.5], c: [0, 0.5, 0.5, 1], d: [0.5, 0.5, 1, 1] }
   const quads: Record<number, string> = { 0x2596: 'c', 0x2597: 'd', 0x2598: 'a', 0x2599: 'acd', 0x259a: 'ad', 0x259b: 'abc', 0x259c: 'abd', 0x259d: 'b', 0x259e: 'bc', 0x259f: 'bcd' }
   for (const [cp, k] of Object.entries(quads)) fr(+cp, ...[...k].map((q) => Q[q]))
-}
-
-// --- G2 shades U+2591–2593 ---------------------------------------------------------------------
-// No alpha in a font: horizontal stripes, one device row each, counted from the cell's top device
-// row (j = 0): ░ j % 4 = 1, ▒ j odd, ▓ all but j % 4 = 0. Crisp vertically (device grid) and
-// x-continuous, so runs have no seams; a row of the cell's top stays unlit, so CoreText's upward
-// smoothing swell (~0.45 device px) never crosses the row clip (that left dark lines between rows).
-// With smoothing on, densities read ~37 / 72 / 86 % (stock fonts' dither: ~40 / 74 / 82 %).
-function shades(g: Geo, add: (cp: number, c: Contour[]) => void) {
-  const top = Math.round(g.top / g.d) // device rows above the baseline (the cell's top edge)
-  const bot = Math.round(g.bot / g.d)
-  const pat: Record<number, (j: number) => boolean> = { 0x2591: (j) => j % 4 === 1, 0x2592: (j) => j % 2 === 1, 0x2593: (j) => j % 4 !== 0 }
-  for (const [cp, on] of Object.entries(pat)) {
-    const rs: Rect[] = []
-    for (let j = 0; j < top - bot; j++) if (on(j)) rs.push([g.X(0), (top - j - 1) * g.d, g.X(1), (top - j) * g.d])
-    add(+cp, rects(rs))
-  }
 }
 
 // --- G3 box drawing U+2500–257F ----------------------------------------------------------------
@@ -371,7 +355,7 @@ function braille(g: Geo, add: (cp: number, c: Contour[]) => void) {
   }
 }
 
-const BUILD: Record<Group, (g: Geo, add: (cp: number, c: Contour[]) => void) => void> = { blocks, shades, box: boxDrawing, powerline, legacy, braille }
+const BUILD: Record<Group, (g: Geo, add: (cp: number, c: Contour[]) => void) => void> = { blocks, box: boxDrawing, powerline, legacy, braille }
 
 export function blockGlyphs(c: Cell, groups: Group[] = GROUPS): Glyph[] {
   const g = geometry(c)

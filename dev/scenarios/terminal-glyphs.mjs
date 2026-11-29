@@ -179,7 +179,7 @@ export async function glyphChecks(ctx, h, configs) {
         const b = (await h.state(ctx)).blockFont
         return b.status === 'ready' && b.cell?.dpr === dpr && b.cell.fontSize === (cfg.settings.fontSize ?? 12) && b
       }, `${cfg.name}: block font ready`)
-      h.assert(font.error === null && font.glyphs === 521, `${cfg.name}: block font has every glyph (${font.glyphs})`)
+      h.assert(font.error === null && font.glyphs === 518, `${cfg.name}: block font has every glyph (${font.glyphs})`)
       // A fresh terminal per config (a refit would scroll cursor-addressed content).
       const id = (await ctx.tie('add', 'terminal', '--cmd', `cat ${file}; exec sleep 100000`)).id
       await ctx.tie('close', '--tile', prev)

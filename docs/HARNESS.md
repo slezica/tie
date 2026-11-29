@@ -173,7 +173,7 @@ A color scheme judged whole, in one image, repeatable (any id in `THEMES`).
 
 The terminal block font judged by eye, per group (`TERMINALS.md` "Block font").
 
-- `tie-dev glyphs [--group G] [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]`: fresh offscreen instance (settings seeded from the options), window 1600 × 1300 at 2x (`TIE_SCALE=1` for 1x). Per group (`blocks`, `shades`, `box`, `powerline`, `legacy`, `braille`): a terminal running `node dev/samples/glyphs.mjs <group>`, shot with the block font off (dev socket `block-font`) and on; one PNG, stock left, block font right: `tmp/glyphs/<group>.png`. Prints the font's glyph count, size, generation time and cell.
+- `tie-dev glyphs [--group G] [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]`: fresh offscreen instance (settings seeded from the options), window 1600 × 1300 at 2x (`TIE_SCALE=1` for 1x). Per group (`blocks`, `shades` (stock both sides: not in the block font), `box`, `powerline`, `legacy`, `braille`): a terminal running `node dev/samples/glyphs.mjs <group>`, shot with the block font off (dev socket `block-font`) and on; one PNG, stock left, block font right: `tmp/glyphs/<group>.png`. Prints the font's glyph count, size, generation time and cell.
 - `dev/samples/glyphs.mjs [group]`: the sheet in any terminal (every glyph listed, plus a QR, fields, tables of each line style, a powerline prompt, sextant ramps, a Braille plot).
 
 ## CSS changes (`tie-dev css-changes`, `dev/css-changes.mjs`)

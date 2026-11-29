@@ -21,11 +21,12 @@ Symptom: QR codes printed by `qr` and `offer` (half blocks `█▀▄`) show hor
 5. Always on, no setting. A setting only if someone misses their font's own glyphs.
 6. First pass covers every character that benefits (scope below), not blocks only.
 7. Accepted trade-off: a run of blocks bleeds 1 device px into a following default-background cell.
+8. Shades (G2) removed after the first pass (2026-11-29): stripes not good enough; the main use case (QR) doesn't need them. Stock glyphs meanwhile; `PENDING.md` 47 ("Shades" below).
 
 # Pending
 
 1. Engine dependency check: done, safe with probes (section below). Implemented 2026-11-28 ("Implementation").
-2. Scope G1–G6: all shipped ("Implementation").
+2. Scope: G1, G3–G6 shipped; G2 shades removed (Settled 8).
 3. Sixel support (`@xterm/addon-image` 0.9.0): independent of the glyph fix.
 
 # Scope proposal (first pass)
@@ -166,6 +167,24 @@ Deviations from the plan:
 - D6. Failures log on a new always-on tag `font` (not `error`: that fails every scenario as "uncaught in main").
 
 Found vs the spike / engine check: nothing contradicting. Measured besides: the smoothing swell is upward / rightward only (rows above lit stripes at ~45%), so overlapping overdraws brighten a swollen edge row by ~30 levels at cell seams (box line edges, shade stripes): visible only zoomed.
+
+# Shades (2026-11-29)
+
+G2 shipped as horizontal device-row stripes, then removed (Settled 8): `░` reads as scanlines at 1x, `▒▓` show a faint column at each cell seam, densities run high. Font now 518 glyphs, ~45 KB. Stripe code: commit `562d70b` (`core/blockfont.ts` `shades`).
+
+Why hard:
+
+- No alpha in a font: tone needs a pattern.
+- y snaps to device px (crisp horizontal edges); x doesn't (fractional cell width): fine dots land differently per cell and blur.
+- Font smoothing swells edges ~0.45 device px: patterns read denser than drawn.
+- The 1 device px right overdraw doubles up on patterned glyphs: the seam column.
+
+Options, none tried beyond the first:
+
+- S1. Tuned stripes: no (or less) right overdraw on shades, thinner stripes for 25 / 50 / 75 %. Cheap; scanlines at 1x; uneven stripe at row boundaries when the cell height is odd. Unknown: dark seams with smoothing off.
+- S2. Coarse dot dither repeating per cell (2 or 4 columns per cell, so it tiles whatever the position); soft vertical edges accepted. Closest to stock; needs density calibration per size; may shimmer at 1x.
+- S3. Stock glyphs (current): row gaps; shades shorter than generated blocks in mixed runs (`███▓▒░`).
+- S4. Second tiny color font (COLR v1: text colour at an alpha): real flat tone. Takes Chromium's other rasterizer (Fontations: the path R2 avoids); seams likely where cells meet. Untested, low confidence.
 
 # Upstream status (2026-10-24)
 

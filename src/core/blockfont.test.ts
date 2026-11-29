@@ -129,10 +129,11 @@ describe('block font writer', () => {
 
   it('covers the whole scope, nothing outside it', () => {
     const want = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
-    const scope = [...want(0x2500, 0x259f), ...want(0x2800, 0x28ff), ...want(0xe0b0, 0xe0bf), ...want(0x1fb00, 0x1fb3b), ...want(0x1fb70, 0x1fb8b), SENTINEL]
+    // Shades U+2591–2593 stay on the font's own glyphs (PENDING 47).
+    const scope = [...want(0x2500, 0x2590), ...want(0x2594, 0x259f), ...want(0x2800, 0x28ff), ...want(0xe0b0, 0xe0bf), ...want(0x1fb00, 0x1fb3b), ...want(0x1fb70, 0x1fb8b), SENTINEL]
     expect(font.cps).toEqual(scope)
     expect(unicodeRange([0x2500, 0x2501, 0x2503, 0x1fb00])).toBe('U+2500-2501, U+2503, U+1FB00')
-    expect(font.unicodeRange).toBe('U+2500-259F, U+2800-28FF, U+E0B0-E0BF, U+1FB00-1FB3B, U+1FB70-1FB8B, U+10FFFD')
+    expect(font.unicodeRange).toBe('U+2500-2590, U+2594-259F, U+2800-28FF, U+E0B0-E0BF, U+1FB00-1FB3B, U+1FB70-1FB8B, U+10FFFD')
   })
 
   it.skipIf(!hasFontTools())('round-trips through fontTools without complaints, bounds unchanged', () => {
