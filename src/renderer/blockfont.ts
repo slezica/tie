@@ -4,8 +4,11 @@
 // puts it first in the terminal stack. One font serves every terminal: inputs are the stack, size,
 // line height, letter spacing and DPR (never terminal output). Failures leave the family out and
 // log (`font`, always on; successes: `blockfont`): terminals keep the stock glyphs.
+// Shades ░▒▓: a second face in the same family (@core/shadefont: color glyphs), checked on a canvas;
+// its failure leaves only the shades on stock glyphs.
 import { Terminal } from '@xterm/xterm'
 import { buildBlockFont, SENTINEL, type Cell } from '@core/blockfont'
+import { buildShadeFont, SHADES } from '@core/shadefont'
 import { untrusted } from '@core/log'
 import { debug } from './state'
 
@@ -25,13 +28,26 @@ export interface BlockInfo {
   bytes: number
   ms: number // measure + generate + load + self-check
   cell: Cell | null
+  shades: 'ready' | 'failed' | null // shade face (null: none yet)
+  shadeError: string | null
+  shadeCheck: ShadeCheck | null // canvas self-check measures
+}
+
+// Per shade (░▒▓): mean alpha across the run's middle row, largest deviation from it, alpha at the
+// cell's top and bottom device rows, text colour used (red channel of white ink).
+export interface ShadeCheck {
+  tone: number[]
+  dev: number[]
+  edges: number[][]
+  red: number
 }
 
 let gen = 0
 let wanted: string | null = null // key of the inputs last asked for
-let ready: { key: string; family: string; face: FontFace } | null = null
+let ready: { key: string; family: string; faces: FontFace[] } | null = null
 let pending: Promise<void> | null = null
-let info: BlockInfo = { status: 'pending', family: null, key: null, error: null, glyphs: 0, bytes: 0, ms: 0, cell: null }
+let info: BlockInfo = { status: 'pending', family: null, key: null, error: null, glyphs: 0, bytes: 0, ms: 0, cell: null, shades: null, shadeError: null, shadeCheck: null }
+const deleteFaces = (fs: FontFace[]) => fs.forEach((f) => document.fonts.delete(f))
 let disabled = false // dev socket `block-font` (harness: stock glyphs to compare)
 
 const keyOf = (i: BlockInputs) => JSON.stringify([i.stack, i.fontSize, i.lineHeight, i.letterSpacing, devicePixelRatio])
@@ -58,23 +74,24 @@ export function updateBlockFont(i: BlockInputs, onReady: () => void): Promise<vo
   info = { ...info, status: 'pending', key }
   pending = generate(i, my)
     .then((r) => {
-      if (my !== gen) return void document.fonts.delete(r.face) // superseded meanwhile
+      if (my !== gen) return void deleteFaces(r.faces) // superseded meanwhile
       const old = ready
-      ready = { key, family: r.family, face: r.face }
-      info = { status: 'ready', family: r.family, key, error: null, glyphs: r.glyphs, bytes: r.bytes, ms: r.ms, cell: r.cell }
-      debug('blockfont', 'ready', r.family, `${r.glyphs} glyphs`, `${r.bytes} bytes`, `${r.ms.toFixed(1)} ms`)
+      ready = { key, family: r.family, faces: r.faces }
+      info = { status: 'ready', family: r.family, key, error: null, glyphs: r.glyphs, bytes: r.bytes, ms: r.ms, cell: r.cell, shades: r.shadeError ? 'failed' : 'ready', shadeError: r.shadeError, shadeCheck: r.shadeCheck }
+      debug('blockfont', 'ready', r.family, `${r.glyphs} glyphs`, `${r.bytes} bytes`, `${r.ms.toFixed(1)} ms`, `shades ${r.shadeError ? 'failed' : 'ready'}`, JSON.stringify(r.shadeCheck))
+      if (r.shadeError) debug('font', 'shade face failed, stock shades:', untrusted(r.shadeError), 'stack', untrusted(i.stack), `size ${i.fontSize} line height ${i.lineHeight} spacing ${i.letterSpacing} dpr ${devicePixelRatio}`)
       onReady()
-      if (old) document.fonts.delete(old.face)
+      if (old) deleteFaces(old.faces)
     })
     .catch((e: Error) => {
       if (my !== gen) return
       const old = ready
       ready = null
-      info = { ...info, status: 'failed', family: null, error: e.message }
+      info = { ...info, status: 'failed', family: null, error: e.message, shades: null, shadeError: null, shadeCheck: null }
       debug('font', 'block font failed, stock glyphs:', untrusted(e.message), 'stack', untrusted(i.stack), `size ${i.fontSize} line height ${i.lineHeight} spacing ${i.letterSpacing} dpr ${devicePixelRatio}`)
       if (old) {
         onReady() // terminals drop the stale family
-        document.fonts.delete(old.face)
+        deleteFaces(old.faces)
       }
     })
   return pending
@@ -166,9 +183,85 @@ async function generate(i: BlockInputs, my: number) {
       document.fonts.delete(face)
       throw e
     }
-    return { family, face, cell, glyphs: font.cps.length, bytes: font.bytes.length, ms: performance.now() - t0 }
+    const sh = await loadShades(family, cell)
+    return { family, faces: sh.face ? [face, sh.face] : [face], cell, glyphs: font.cps.length, bytes: font.bytes.length, shadeError: sh.error, shadeCheck: sh.check, ms: performance.now() - t0 }
   } finally {
     p.term.dispose()
     p.el.remove()
   }
+}
+
+// Shade face: same family, U+2591–2593 only. Checked on a canvas (same rasterizer path as the
+// rows: color glyphs, exact x): flat tones at the target, no seams at fractional x, full cell height,
+// drawn in the text colour. Failure: the face is deleted (stock shades), the block font stays.
+async function loadShades(family: string, cell: Cell): Promise<{ face: FontFace | null; error: string | null; check: ShadeCheck | null }> {
+  let face: FontFace | null = null
+  let check: ShadeCheck | null = null
+  try {
+    const font = buildShadeFont(family, cell)
+    face = new FontFace(family, font.bytes.buffer as ArrayBuffer, { unicodeRange: font.unicodeRange, weight: '1 1000', style: 'oblique 0deg 90deg' })
+    await face.load()
+    document.fonts.add(face)
+    check = measureShades(family, cell)
+    const want = Object.values(SHADES)
+    const bad = want.flatMap((a, k) => {
+      const out: string[] = []
+      if (Math.abs(check!.tone[k] - a) > 0.03) out.push(`tone ${check!.tone[k]} for ${a}`)
+      if (check!.dev[k] > 0.04) out.push(`uneven ${check!.dev[k]} (seams)`)
+      if (check!.edges[k].some((e) => Math.abs(e - a) > 0.06)) out.push(`cell edges ${check!.edges[k]}`)
+      return out
+    })
+    if (check.red < 200) bad.push(`not the text colour (red ${check.red})`)
+    if (bad.length) throw new Error(`shade check: ${bad.join(', ')}`)
+    return { face, error: null, check }
+  } catch (e) {
+    if (face) document.fonts.delete(face)
+    return { face: null, error: (e as Error).message, check }
+  }
+}
+
+// ░▒▓ runs of 10 cells drawn one cell at a time at fractional x (as in a row: every seam at another
+// sub-pixel phase), white on transparent, rows 2 cells apart; read back (alpha = coverage × tone).
+function measureShades(family: string, c: Cell): ShadeCheck {
+  const n = 10
+  const dpr = c.dpr
+  const rowH = Math.round(c.cellH * dpr) // device px
+  const cv = document.createElement('canvas')
+  cv.width = Math.ceil((n + 1) * c.cellW * dpr)
+  cv.height = rowH * 6
+  // Default (accelerated) canvas, as the rows' raster: a `willReadFrequently` canvas rasterizes on the
+  // CPU, which places color glyphs at whole device px (seams; ENGINE.md).
+  const g = cv.getContext('2d')
+  if (!g) throw new Error('no canvas')
+  g.scale(dpr, dpr)
+  g.font = `${c.fontSize}px "${family}"`
+  g.fillStyle = '#fff'
+  const cps = Object.keys(SHADES).map(Number)
+  cps.forEach((cp, k) => {
+    for (let i = 0; i < n; i++) g.fillText(String.fromCodePoint(cp), 0.37 + i * c.cellW, (2 * k * rowH) / dpr + c.baseline)
+  })
+  const img = g.getImageData(0, 0, cv.width, cv.height).data
+  const at = (x: number, y: number) => img[(y * cv.width + x) * 4 + 3] / 255
+  const x0 = Math.ceil((0.37 + c.cellW) * dpr) // cells 1 .. n − 2: the run's interior
+  const x1 = Math.floor((0.37 + (n - 1) * c.cellW) * dpr)
+  const r3 = (v: number) => +v.toFixed(3)
+  const rowMean = (y: number) => {
+    let s = 0
+    for (let x = x0; x < x1; x++) s += at(x, y)
+    return s / (x1 - x0)
+  }
+  const tone: number[] = []
+  const dev: number[] = []
+  const edges: number[][] = []
+  cps.forEach((_, k) => {
+    const top = 2 * k * rowH
+    const mid = top + (rowH >> 1)
+    const m = rowMean(mid)
+    let d = 0
+    for (let x = x0; x < x1; x++) d = Math.max(d, Math.abs(at(x, mid) - m))
+    tone.push(r3(m))
+    dev.push(r3(d))
+    edges.push([r3(rowMean(top)), r3(rowMean(top + rowH - 1))])
+  })
+  return { tone, dev, edges, red: img[(rowH * 2 * 2 + (rowH >> 1)) * cv.width * 4 + x0 * 4] }
 }

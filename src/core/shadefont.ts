@@ -18,8 +18,9 @@
 //   never cuts into a ramp.
 // - Exact x: Skia rasterizes small color glyphs into its atlas at whole device px (seams ±0.5 px off),
 //   but draws glyphs over 256 device px as paths at their exact position. The clip box (the glyph's
-//   bounds for the rasterizer) is made tall: `TALL` device px above and below the cell (ENGINE.md).
-//   Ink stays in the cell; rows clip anyway.
+//   bounds for the rasterizer) is made `CLIP` device px wide, centred on the cell (ENGINE.md). Ink
+//   stays in the cell. Wide, not tall: the bounds are the text's ink overflow, and a tall one makes
+//   every row overlap its neighbours' raster (measured: a screen of new colours 8× slower).
 // Color fonts are rasterized by Fontations, not CoreText (the block font stays conventional: R2).
 import { geometry, OVER, unicodeRange, UPM, type Cell } from './blockfont'
 import { colrTable, cpalTable, writeFont, type ColorGlyph, type FontGlyph } from './sfnt'
@@ -28,12 +29,12 @@ import { unionRects } from './outline'
 export const SHADES: Record<number, number> = { 0x2591: 0.25, 0x2592: 0.5, 0x2593: 0.75 } // code point → tone
 export const RAMP = 1 // device px: the edge ramp
 export const MARGIN = 1 // device px: outline past each ramp end
-export const TALL = 320 // device px: clip box above and below the cell (Skia's atlas limit: 256)
+export const CLIP = 288 // device px: clip box width (Skia's atlas limit: 256; margin)
 export const STEPS = 8 // gradient stops per ramp (piecewise linear 1 − (1 − α)^s)
 
-// Font units per em: 2048 unless the tall clip box would overflow 16-bit coordinates (small fonts at 1x).
+// Font units per em: 2048 unless the wide clip box would overflow 16-bit coordinates (small fonts at 1x).
 export function shadeUpm(c: Cell): number {
-  const px = Math.max(c.baseline, c.cellH - c.baseline) * c.dpr + OVER.top + TALL + 2 // device px from the baseline
+  const px = Math.max(Math.max(c.baseline, c.cellH - c.baseline) * c.dpr + OVER.top, CLIP / 2 + c.cellW * c.dpr) + 2 // device px from the origin (bound)
   return Math.max(16, Math.min(UPM, Math.floor((32000 * c.fontSize * c.dpr) / px)))
 }
 
@@ -46,7 +47,8 @@ export function shadeGeometry(c: Cell) {
   const r = RAMP * g.d
   const m = MARGIN * g.d
   const box: [number, number, number, number] = [-r - m, g.Y(1), g.W + m, g.Y(0)].map(Math.round) as [number, number, number, number]
-  const clip: [number, number, number, number] = [box[0], Math.round(box[1] - TALL * g.d), box[2], Math.round(box[3] + TALL * g.d)]
+  const extra = Math.max(0, (CLIP * g.d - (box[2] - box[0])) / 2) // left and right of the box
+  const clip: [number, number, number, number] = [Math.round(box[0] - extra), box[1], Math.round(box[2] + extra), box[3]]
   return { upm, g, r, box, clip }
 }
 

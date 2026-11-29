@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { blockGlyphs, geometry, type Cell } from './blockfont'
-import { buildShadeFont, rampAlpha, shadeGeometry, shadeStops, shadeUpm, SHADES, TALL } from './shadefont'
+import { buildShadeFont, rampAlpha, shadeGeometry, shadeStops, shadeUpm, SHADES, CLIP } from './shadefont'
 import { glyphBounds, TABLES } from './sfnt'
 
 const RETINA: Cell = { fontSize: 12, dpr: 2, cellW: 7.2, cellH: 17, baseline: 12.5, advance: 7.2012 }
@@ -83,14 +83,16 @@ describe('shade font', () => {
     expect(rampAlpha(0.5, 0.5)).toBeCloseTo(1 - Math.SQRT1_2)
   })
 
-  it('clip box: TALL device px above and below the cell at every size (16-bit coordinates)', () => {
+  it('clip box: CLIP device px wide (past the atlas limit), no taller than the outline, at every size (16-bit coordinates)', () => {
     for (const c of [RETINA, PLAIN, TINY, HUGE]) {
       const { g, box, clip, upm } = shadeGeometry(c)
       expect(upm).toBe(shadeUpm(c))
       expect(() => buildShadeFont('T', c)).not.toThrow()
-      expect((box[1] - clip[1]) / g.d).toBeGreaterThanOrEqual(TALL - 1)
-      expect((clip[3] - box[3]) / g.d).toBeGreaterThanOrEqual(TALL - 1)
-      expect((clip[3] - clip[1]) / g.d).toBeGreaterThan(2 * 256) // past Skia's atlas limit (ENGINE.md)
+      expect((clip[2] - clip[0]) / g.d).toBeGreaterThanOrEqual(CLIP - 1)
+      expect((clip[2] - clip[0]) / g.d).toBeGreaterThan(256 + 16) // past Skia's atlas limit (ENGINE.md), with a margin
+      expect([clip[1], clip[3]]).toEqual([box[1], box[3]]) // tall bounds: rows overlap in raster (slow)
+      expect(clip[0]).toBeLessThanOrEqual(box[0])
+      expect(clip[2]).toBeGreaterThanOrEqual(box[2])
     }
     expect(shadeUpm(RETINA)).toBe(2048)
     expect(shadeUpm(TINY)).toBeLessThan(2048)
