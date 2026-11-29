@@ -1,4 +1,4 @@
-// Terminal block font (TERMINALS.md "Block font"): pixel scans of blocks, box lines, styles; cell unchanged; self-check; configs, smoothing, DPR.
+// Terminal block font (TERMINALS.md "Block font"): pixel scans of blocks, box lines, styles, shade tones; cell unchanged; self-check; configs, smoothing, DPR.
 // Content written by `cat` through the pty, cursor-addressed; scanned from device-pixel screenshots.
 // Each config: block font on (scans must pass) and off (cell size the same; the stock font's QR gaps
 // prove the scan sees seams). Default config also with `-webkit-font-smoothing: antialiased` (R7).
@@ -7,6 +7,7 @@
 import { writeFileSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { ROOT, rpc } from '../lib.mjs'
+import { shadeTone } from '../tone.mjs'
 
 // --- content (rows / cols 0-based) -------------------------------------------------------------
 function qrMatrix(n = 25) {
@@ -65,8 +66,20 @@ function layout() {
   T.forEach((t, i) => t.forEach((s, r) => put(16 + r, 1 + i * 16, s)))
   // Styles, row 23: regular, bold, italic, bold italic runs of 8.
   put(23, 1, `████████ ${E}[1m████████${E}[0m ${E}[3m████████${E}[0m ${E}[1;3m████████${E}[0m`)
+  // Shades (core/shadefont.ts): 12 × 4 fields of ░ ▒ ▓ (cols 50..61, rows 1, 6, 11), ▒ with every
+  // cell its own span and background (cols 64..75, rows 1..4: colours alternate by one level), and
+  // █▓▒░ runs of 4 on row 23 (cols 40..55: same height as █).
+  const shades = []
+  ;['░', '▒', '▓'].forEach((ch, i) => {
+    for (let r = 0; r < 4; r++) put(1 + 5 * i + r, 50, ch.repeat(12))
+    shades.push({ ch, tone: [0.25, 0.5, 0.75][i], row: 1 + 5 * i, col: 50, w: 12, h: 4 })
+  })
+  const cellSpan = Array.from({ length: 12 }, (_, i) => `${E}[38;2;230;230;${230 + (i % 2)};48;2;30;30;${40 + (i % 2)}m▒`).join('') + `${E}[0m`
+  for (let r = 0; r < 4; r++) put(1 + r, 64, cellSpan)
+  shades.push({ ch: '▒ cells', tone: 0.5, row: 1, col: 64, w: 12, h: 4, fg: [230, 230, 230], bg: [30, 30, 40] })
+  put(23, 40, '████▓▓▓▓▒▒▒▒░░░░')
   put(25, 1, 'glyphs ready')
-  return { cells, text: `${E}[?25l${E}[2J${w.join('')}` }
+  return { cells, shades, text: `${E}[?25l${E}[2J${w.join('')}` }
 }
 const L = layout()
 const BOX = { light: 1, heavy: 17, double: 33, rounded: 49 } // first col of each table (row 16)
@@ -180,6 +193,7 @@ export async function glyphChecks(ctx, h, configs) {
         return b.status === 'ready' && b.cell?.dpr === dpr && b.cell.fontSize === (cfg.settings.fontSize ?? 12) && b
       }, `${cfg.name}: block font ready`)
       h.assert(font.error === null && font.glyphs === 518, `${cfg.name}: block font has every glyph (${font.glyphs})`)
+      h.assert(font.shades === 'ready' && font.shadeError === null, `${cfg.name}: shade face passed its canvas check (${font.shadeError}, ${JSON.stringify(font.shadeCheck)})`)
       // A fresh terminal per config (a refit would scroll cursor-addressed content).
       const id = (await ctx.tie('add', 'terminal', '--cmd', `cat ${file}; exec sleep 100000`)).id
       await ctx.tie('close', '--tile', prev)
@@ -193,8 +207,8 @@ export async function glyphChecks(ctx, h, configs) {
         for (const row of document.querySelectorAll(`.tile[data-id="${id}"] .xterm-rows > div`)) (row.style.overflowX = 'clip'), (row.style.overflowY = 'visible')
         if (mutate) document.head.insertAdjacentHTML('beforeend', '<style>.tile .xterm .xterm-rows > div { overflow: visible !important }</style>')
       }, [id, process.env.GLYPHS_MUTATE_CLIP === '1'])
-      const faces = await ctx.page.evaluate((fam) => [...document.fonts].filter((f) => /^TieBlocks/.test(f.family)).map((f) => [f.family, f.status]), font.family)
-      h.assert(faces.length === 1 && faces[0][0] === font.family && faces[0][1] === 'loaded', `${cfg.name}: one block face, loaded (old ones deleted): ${JSON.stringify(faces)}`)
+      const faces = await ctx.page.evaluate((fam) => [...document.fonts].filter((f) => /^TieBlocks/.test(f.family)).map((f) => [f.family, f.status, f.unicodeRange]), font.family)
+      h.assert(faces.length === 2 && faces.every((f) => f[0] === font.family && f[1] === 'loaded') && faces.filter((f) => f[2] === 'U+2591-2593').length === 1, `${cfg.name}: block face + shade face, one family, loaded (old ones deleted): ${JSON.stringify(faces)}`)
       const sentinel = await ctx.page.evaluate((id) => {
         const row = document.querySelector(`.tile[data-id="${id}"] .xterm-rows > div`)
         const w = (t) => {
@@ -213,7 +227,8 @@ export async function glyphChecks(ctx, h, configs) {
       const shoot = async (label) => {
         const g = await h.termGeometry(ctx, id)
         const k = g.dpr
-        const clip = { x: Math.floor(g.left), y: Math.floor(g.rows[0]), width: Math.ceil(64 * g.cellW) + 2, height: Math.ceil(g.rows[26] - g.rows[0]) + 2 }
+        h.assert(g.cols >= 78, `${cfg.name}: terminal holds the screen (${g.cols} cols)`)
+        const clip = { x: Math.floor(g.left), y: Math.floor(g.rows[0]), width: Math.ceil(78 * g.cellW) + 2, height: Math.ceil(g.rows[26] - g.rows[0]) + 2 }
         const buf = await ctx.page.screenshot({ clip, scale: 'device' })
         const img = h.pixels(buf)
         const sx = k
@@ -265,6 +280,30 @@ export async function glyphChecks(ctx, h, configs) {
       const ink = [1, 10, 19, 28].map((c) => runInk(on, 23, c, 8))
       r.ink = ink.map((v) => +(v / ink[0]).toFixed(3))
       h.assert(r.ink.every((v) => Math.abs(v - 1) < 0.02), `${cfg.name}: regular / bold / italic / bold italic blocks same ink (${r.ink})`)
+      // Shades: flat tones at 25 / 50 / 75 % of the fg-bg distance, no seams or row gaps (4 px box
+      // evenness, raw lines), filling the cell like █ (tone.mjs). Stock glyphs fail these (default config).
+      r.shades = {}
+      const toneOf = (s, f) => shadeTone(s.img, s.x, s.y, f, f.fg ?? s.fg, f.bg ?? s.bg)
+      for (const f of L.shades) {
+        const t = (r.shades[f.ch] = toneOf(on, f))
+        h.assert(Math.abs(t.tone - f.tone) <= 0.03, `${cfg.name}: ${f.ch} tone ${t.tone} (want ${f.tone})`)
+        h.assert(t.rowSm <= 0.02 && t.colSm <= 0.02 && t.rowLine <= 0.04 && t.colLine <= 0.04, `${cfg.name}: ${f.ch} even, no seams or row gaps (${JSON.stringify(t)})`)
+        h.assert(t.ext.slice(0, 2).every((e) => Math.abs(e - 1) <= 0.05) && t.ext.slice(2).every((e) => e >= 0.8 && e <= 1.1), `${cfg.name}: ${f.ch} fills the cell to the field's edges (${t.ext})`)
+      }
+      if (cfg.name === 'default') {
+        r.offShades = Object.fromEntries(L.shades.map((f) => [f.ch, toneOf(off, f)]))
+        h.assert(L.shades.every((f) => { const t = r.offShades[f.ch]; return Math.abs(t.tone - f.tone) > 0.03 || t.rowSm > 0.02 }), `${cfg.name}: stock shades fail the tone / evenness checks (they see what they look for): ${JSON.stringify(r.offShades)}`)
+      }
+      // Same height as █: in each run of 4 on row 23 (cols 40..55), the cell's top and bottom device
+      // rows carry the run's tone (middle row) — no gap at the row's edges.
+      r.heights = [40, 44, 48, 52].map((c) => {
+        const at = (y) => { let sum = 0; let n = 0; for (let x = Math.ceil(on.x(c + 1)); x < Math.floor(on.x(c + 3)); x++) (sum += cov(on, x, y)), n++; return sum / n }
+        const top = Math.ceil(on.y(23))
+        const bot = Math.floor(on.y(24)) - 1
+        const mid = at(Math.round((top + bot) / 2))
+        return [+(at(top) / mid).toFixed(3), +(at(bot) / mid).toFixed(3)]
+      })
+      h.assert(r.heights.flat().every((v) => Math.abs(v - 1) <= 0.05), `${cfg.name}: █▓▒░ same height (top / bottom device row vs middle: ${JSON.stringify(r.heights)})`)
     }
     // Every generation passed its self-check: no failure line (`font`, always on).
     const failed = (await ctx.appLog()).split('\n').filter((l) => l.includes('[font]'))

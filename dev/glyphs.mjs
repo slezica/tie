@@ -99,7 +99,7 @@ function zoom(page, png, rects, k) {
     c.height = rects.reduce((s, r) => s + r.h * k + 8, -8)
     const x = c.getContext('2d')
     x.imageSmoothingEnabled = false
-    x.fillStyle = '#808080'
+    x.fillStyle = '#7a2a52' // not a grey: 50 % shades are grey
     x.fillRect(0, 0, c.width, c.height)
     let y = 0
     for (const r of rects) (x.drawImage(bmp, r.x, r.y, r.w, r.h, 0, y, r.w * k, r.h * k), (y += r.h * k + 8))
@@ -118,7 +118,7 @@ function sideBySide(page, a, b) {
     c.width = ia.width + ib.width + gap
     c.height = Math.max(ia.height, ib.height) + top
     const x = c.getContext('2d')
-    x.fillStyle = '#808080'
+    x.fillStyle = '#7a2a52' // not a grey: 50 % shades are grey
     x.fillRect(0, 0, c.width, c.height)
     x.drawImage(ia, 0, top)
     x.drawImage(ib, ia.width + gap, top)

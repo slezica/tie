@@ -76,6 +76,7 @@ export function shades() {
   lines.push('')
   const pairs = [[[255, 170, 0], [20, 40, 90]], [[90, 220, 120], [60, 20, 60]], [[230, 230, 230], [200, 40, 40]], [[30, 30, 30], [240, 240, 220]]]
   for (let r = 0; r < 2; r++) lines.push(pairs.map(([f, b]) => `${rgb(f, b)}${'░'.repeat(4)}${'▒'.repeat(4)}${'▓'.repeat(4)}${R0}`).join(' '))
+  lines.push([['2', 'dim'], ['1', 'bold'], ['3', 'italic'], ['1;3', 'bold italic'], ['4', 'underline'], ['9', 'strike']].map(([a, l]) => `${ESC}[${a}m▓▒░ ${l}${R0}`).join('  '))
   lines.push('')
   // Truecolor ramp: 16 colours, 4 cells between each pair (█▓▒░ of colour i over colour i + 1).
   const hue = (t) => [0, 2, 4].map((k) => Math.round(127.5 + 127.5 * Math.cos(2 * Math.PI * (t + k / 6))))
