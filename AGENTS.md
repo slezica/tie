@@ -10,7 +10,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 - `docs/TABS.md`: spaces, `withSpace`, switching, tab list, overflow, drops onto tabs.
 - `docs/INPUT.md`: mouse, drops, drags, keys, file picker, menu, dialogs, closing, OS drops.
 - `docs/TILES.md`: tile host, nav bar, kind registry, policy table, file view, frame host, requests, links out, `tie-content` protocol, viewers.
-- `docs/TERMINALS.md`: create, cwd, spawn, paste, links, size, keys, exit, errors, busy, close.
+- `docs/TERMINALS.md`: create, cwd, spawn, paste, links, size, block font, keys, exit, errors, busy, close.
 - `docs/DIRECTORIES.md`: tile `cwd` vs frame `root` (root rule, `/` dialog), inheritance (`contextOf`), pathway table, titles.
 - `docs/MARKDOWN.md`: markdown kind (read-only): viewer pipeline, diagrams, links, live updates, history, watching, opening.
 - `docs/VIEWERS.md`: text, image, hex, html kinds: kind by extension or content, caps, viewers; html isolation, bootstrap, routing.
@@ -65,6 +65,9 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `barsize.ts`: bar sizes: `BarSizes`, limits `HBAR` / `VBAR` (minimum 40 every bar), `defaultSizes`, `clampStored` (static), `minSize` / `shownSize` / `maxSize` (window: side bars ≤ 30%), `barScale` (horizontal content scale: size / 40, 1x to 1.5x), `barForm` / `LIST_MIN` (side bar narrow / list), `narrowScale` (narrow side bar's shelf / templates scale: `barScale`'s formula), `cleanSizes` (untrusted payload), `parseUiState` / `uiStateText` (the UI state file) (main + renderer).
   - `settings.ts`: `Settings`, `DEFAULTS`, `THEME_ALIASES`, `sanitize`, `parseSettings` (file text → settings, `toolbar` migrated), `fileChanged`, `validateSettings(s, executable)`, `parseCommand`, `TERMINAL_TITLES` (main).
   - `zoom.ts`: page zoom `ZOOM_STEPS`, `zoomStep(factor, dir)`, `zoomLabel` (renderer).
+  - `sfnt.ts`: TrueType writer `writeFont` (conventional tables, cmap 4 + 12, quadratic glyphs, exact bounds), `TABLES`, `glyphBounds`, `checksum` (renderer `blockfont.ts`).
+  - `outline.ts`: outline geometry: `unionRects` (non-overlapping clockwise outlines), `clipHalf` / `clipRect`, `band`, `splice` (convex pieces sharing an edge → one outline), `arc` (quadratic ellipse arcs), `round`.
+  - `blockfont.ts`: block font: `geometry(Cell)` (units, snapping, overdraw `OVER`), `lines` (shared box line positions), `blockGlyphs` (groups `GROUPS`: blocks, shades, box, powerline, legacy, braille), `SENTINEL`, `unicodeRange`, `buildBlockFont` (renderer `blockfont.ts`; `TERMINALS.md` "Block font").
   - `contrast.ts`: WCAG `ratio`, `mix`, `darkenTo`, `mixFor`; `lightColors` (light themes' contrast floors: UI text 7:1, accent 4.5:1, mix shares for muted / faint / viewer secondary colors, board dim) (renderer `themes.ts` `uiColors`).
   - `cli.test.ts`: `bin/tie` argument errors (subprocess, no socket), help sections.
   - `docs.test.ts`: tree rules: `SECURITY.md` cites only existing scenarios; `ipcMain` and Electron `shell` only in `main/security.ts`.
@@ -115,7 +118,8 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `keys.ts`: runs actions from main, key suspend reporting, split, focus direction (ranking `@core/focus`). `capture.ts`: `captureField` (input taking key presses as a chord name; `INPUT.md` "Capture fields"). `quit.ts`: `askQuit` (title "Quit Tie (dev)?" in dev builds: `initQuit`).
   - `close.ts`: user closes (`requestCloseTile`, `requestCloseGroup`, `requestCloseTab`): busy terminals confirm, browser beforeunload; `runningIn`, `runningList`.
   - `driver.ts`: `initDriver`: socket methods → ops.
-  - `themes.ts`: `THEMES` (`Theme {label, dark, accent, palette, code?}`: `code` = viewer code token colors, else ANSI fallback), `xtermTheme`, `uiColors` (UI text / accent / mix shares: light themes floored). `appearance.ts`: colors, fonts, window classes, bars layout (→ `applyBars`), `termOptions`.
+  - `themes.ts`: `THEMES` (`Theme {label, dark, accent, palette, code?}`: `code` = viewer code token colors, else ANSI fallback), `xtermTheme`, `uiColors` (UI text / accent / mix shares: light themes floored). `appearance.ts`: colors, fonts, window classes, bars layout (→ `applyBars`), `termOptions` (block family first once ready), `blockFontReady`, `refreshTerminals`.
+  - `blockfont.ts`: terminal block font: hidden probe xterm (cell, baseline), generate (`@core/blockfont`), `FontFace` from an ArrayBuffer, self-check (cell, baseline, sentinel 3 W), old face deleted; `updateBlockFont`, `blockFamily`, `blockInfo` (`tie state`), `setBlockDisabled` (dev `block-font`).
   - `icons.ts`: SVGs (`ICON` buttons, `GLYPH` tile / template icons), `SHELLS`, `Icon`, `iconHtml`.
   - `main.ts`: boot, delegated tile events, OS-drag shield.
 - `native/peer/`: `peer.cc` (`peerOf(fd)`, `parentOf(pid)`, `childrenOf(pid)`: libproc `proc_listchildpids`, `nameOf(pid)`: `proc_name`), `binding.gyp`, `index.js` / `.d.ts`; local dependency `tie-peer`.
@@ -125,6 +129,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `helpers.mjs`: scenario helpers (`h`; table in `HARNESS.md`), check counter `checkCount`.
   - `drive.mjs`: scenario runner (`checks=N`, fails at 0; leak check; `ctx.restart()`: same instance again; `ctx.detach()` / `attach()`: Playwright off / on, hidden-window scenarios). `e2e.mjs`: `test --e2e` (parallel, selection, leak total, `--strict-leaks`).
   - `scenarios/*.mjs`: e2e, named by feature, one glob each: `layout-*`, `keys*`, `tabs*`, `shelf*`, `templates`, `viewer-*`, `content-*`, `markdown*`, `html*`, `browser*`, `cwd-*`, `terminal*`, `cli*`, `settings*`, `picker*`, `sec-*`; plus `close-busy`, `css-changes` (`tie-dev css-changes`), `engine` (engine assumption probes, `ENGINE.md`), `lifecycle`, `menu`, `ping`, `quit`.
+  - `glyphs.mjs`: `tie-dev glyphs` (glyph sheet per group, stock vs block font). `samples/glyphs.mjs`: the sheet (`node dev/samples/glyphs.mjs [group]`).
   - `viewers.mjs` (+ `viewers.d.mts`): viewer build, `--watch` for hot mode. `mdpage.mjs`: standalone markdown page. `themeshot.mjs`: `tie-dev themeshot` (theme screenshots). `samples/`: viewer fixtures (`markdown.md`; `theme.md`, `theme.py`, `theme-terminal.sh`: themeshot screen).
   - `frames.mjs`, `layout.mjs`, `screenshot.mjs`: `tie-dev frames | layout | screenshot`. `css-changes.mjs`: `tie-dev css-changes` (devtools CSS edits → diff vs `style.css`). `ptydump.sh`: pty wedge snapshot.
   - `package-check.mjs` (fuses + smoke), `install-check.sh` (`tie-dev check-install`), `electron-check.mjs`.
@@ -177,6 +182,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 - Failures stay visible: tiles that can't start show `showError`; invalid settings block Save; a settings file that doesn't load raises a dialog at start (Tie on defaults, file untouched).
 - Settings file: read at start only, never auto-reloaded (edits: panel banner, Ignore / Reload); written only by explicit user actions (Save, Recreate) (`SETTINGS.md` "File").
 - UI state (bar sizes): main's `uistate.ts` only, written at an action's end (a resize released), never during a drag; payload cleaned in main (`@core/barsize`); a bad file = defaults, no dialog. Sizes in a bar's CSS: × `--k` (text too), never a fixed px a scaled bar would outgrow.
+- Terminal font stack only through `termOptions()`: the block family goes first only after its face loaded and passed the self-check (`TERMINALS.md` "Block font"); terminals re-read it via `refreshTerminals()`.
 - Never throw inside node-pty callbacks (aborts the process). Calls into node-pty from IPC (`write`, `resize`, `kill`) are caught in `main/pty.ts`.
 - Uncaught exceptions / rejections in main: logged `[error]` (always on) with the stack; dialog except in background instances. The scenario runner fails any run whose `app.log` has an `[error]` line: read it there, never wait for a dialog.
 - Browser tiles: only via `browserKind` + main `attachGuest`/`guardGuest`; URL rules only in `core/guest.ts`.
@@ -184,7 +190,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 - New content kind = policy row + `KindSpec` + viewer pipeline (on `runtime.ts`); file kinds: + `FILE_KINDS` / extensions (`core/kinds.ts`) + `fileKind(kind, glyph, zoom?)` in `kinds/index.ts`.
 - Files: main decides (`fileViewer`, reads, writes); the renderer only names paths.
 - Security (`SECURITY.md`): IPC via `ipc.on|handle`; URLs out via `renderer/external.ts` → main `openExternal`; text into terminals via `pasteInto`; content never in the UI realm; socket callers by kernel lineage (`@core/callers`), never `TIE_TILE`; every guard has a `sec-*` scenario; security code gets a `// SECURITY:` comment.
-- Logs: `debug(tag, ...)` (renderer), `log(tag, ...)` (main), enabled by `TIE_DEBUG`; `security`, `update` and `error` always on. Any logged value that isn't Tie's own text (URL, href, path, name, request body, socket params): wrap with `untrusted(v)` (`@core/log`) → `<untrusted>…</untrusted>`, escaped.
+- Logs: `debug(tag, ...)` (renderer), `log(tag, ...)` (main), enabled by `TIE_DEBUG`; `security`, `update`, `error` and `font` (block font failed) always on. Any logged value that isn't Tie's own text (URL, href, path, name, request body, socket params): wrap with `untrusted(v)` (`@core/log`) → `<untrusted>…</untrusted>`, escaped.
 - Harness: prefer `tie-dev drive` (fresh offscreen instance). Failed run: read `out/log/runs/<time>-<name>/` first.
 - Harness runs: after a change, only the scenarios of the feature worked on (`test --e2e <names|globs>`) + `test --unit` + `typecheck`. Full `test --e2e` only when specifically needed (shared harness / `lib.mjs`, layout core, handing back a large refactor) and for release prep (`tie-dev release` runs it).
 - Scenarios wait, never sleep for something observable: `h.eventually`, `h.wait*` (`HARNESS.md`); a `ctx.sleep` only for "nothing happens" / debounce, commented.
@@ -224,6 +230,9 @@ Commands:
                            PNG of a representative screen per theme (all tile kinds, ANSI colors, code tokens,
                            chrome) + <theme>-settings.png (panel); default tmp/themeshot/<theme>.png; fresh instance;
                            --contrast: WCAG ratio table per UI role (contrast.txt beside the PNGs)
+  glyphs [--group G] [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]
+                           Terminal glyph sheet (dev/samples/glyphs.mjs) with stock glyphs vs the block font,
+                           one side-by-side PNG per group (default tmp/glyphs/<group>.png); fresh instance
   drive <scenario|-> [--attach] [--keep]
                            Run Playwright scenario (file in dev/scenarios, path, or - for stdin).
                            Fresh instance by default; --attach uses running instance;

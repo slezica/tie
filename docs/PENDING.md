@@ -23,7 +23,10 @@
 9. Done 2026-11-13: root = the context tile's cwd when it holds the file (`DIRECTORIES.md` 5, record `journal/2026-11-13-content-roots.md`).
 10. Markdown: scroll lost on back/forward to a file under another root (the frame reloads with a new token → top; same root: kept). A viewer reload already restores the last reported scroll (`scrolled`). Left: a per-path scroll map in the host (`fileview.ts`).
 11. Markdown: outline, search (`MARKDOWN.md`: none by design so far).
-12. Terminal block/box chars show row gaps (QR codes): DOM renderer uses font glyphs. Undecided whether to fix now; options in `journal/2026-10-24-terminal-block-glyphs.md`.
+12. Done 2026-11-28: terminal block / box / powerline / legacy / Braille glyphs from a generated block font (`TERMINALS.md` "Block font", record `journal/2026-10-24-terminal-block-glyphs.md`).
+44. xterm 6.1 upgrade: `fixWidthCache` would throw there (width cache moved to `OffscreenCanvas.measureText`): remove it with the upgrade (`TERMINALS.md` "Size"). Rows' `overflow-y: visible` in 6.1 needs nothing: Tie's row clip wins (`terminal-glyphs`). Its width cache sees the block face (measured): advances unchanged.
+45. Block font, untested: the macOS font smoothing setting (only the CSS switch, `antialiased`); a real DPR change between two displays (`watchDpr` regenerates; the harness's CDP override doesn't flip the `resolution` media query: `ENGINE.md` "Harness"; 1x checked at launch by `terminal-glyphs-1x`).
+46. Block font: a setting to keep the user's own glyphs for these ranges (Nerd Font powerline, a font's Braille), if anyone misses them (record "Settled" 5).
 39. Terminal images: sixel / iTerm inline images (`qr -render sixel`, `imgcat`) not rendered (no decoder). Needs `@xterm/addon-image` (0.9.0 stable, 0.10 beta); its worker + canvas need checking against the renderer choice (12) and `SECURITY.md` (payload caps). Independent of the glyph fix.
 
 ## CLI

@@ -24,8 +24,8 @@ Symptom: QR codes printed by `qr` and `offer` (half blocks `█▀▄`) show hor
 
 # Pending
 
-1. Engine dependency check: done, safe with probes (section below). Go for implementation: to confirm.
-2. Scope list for "every character that benefits": proposal below, to confirm.
+1. Engine dependency check: done, safe with probes (section below). Implemented 2026-11-28 ("Implementation").
+2. Scope G1–G6: all shipped ("Implementation").
 3. Sixel support (`@xterm/addon-image` 0.9.0): independent of the glyph fix.
 
 # Scope proposal (first pass)
@@ -146,6 +146,26 @@ Design changes adopted from the check:
 Unverified: the macOS smoothing setting (only the CSS switch), a real two-display DPR change, Chromium's long-term Fontations plan on Mac.
 
 Prior art: hterm ships a build-time Powerline font as a `unicode-range` face. No web terminal found with a block / box fill font.
+
+# Implementation (2026-11-28)
+
+Built as designed; guide: `TERMINALS.md` "Block font"; engine rows in `ENGINE.md` (Chromium, xterm, macOS, Harness).
+
+- Files: `core/sfnt.ts` (writer, ~200 lines), `core/outline.ts` (rect union, convex clip / splice, quadratic arcs), `core/blockfont.ts` (geometry, all groups), `renderer/blockfont.ts` (probe, load, self-check, cache), hooks in `appearance.ts` (`termOptions`, `applyAppearance`, `watchDpr` via `applyAppearance`), `main.ts` (first terminal waits ≤ 1 s), `style.css` (R1 row clip), `main/env.ts` (`font` tag always on), `driver.ts` (`tie state` `blockFont`, dev `block-font`).
+- Font: 521 glyphs (scope + sentinel), ~46 KB, 7 ms to build; probe + build + load + check 30–160 ms.
+- Scope outcome: G1–G6 all shipped. G4 half circles: half ellipses filling the cell (flat side overdrawn top / bottom), compared with MesloLGS Nerd Font's (shorter than the row, gaps): judged better. G6: square dots (crisp; round dots blur under ~4 device px) on the 2 × 4 cell grid; the stock font's dots bunch per row.
+- Shades (G2), tried by screenshot (`tie-dev glyphs --group shades`): 1-device-px stripes every other row (▒), period-4 stripes, 1 px dot dither. CoreText smoothing swells every edge ~0.45 device px upwards, so densities read high whatever the pattern: dots 53 / 91 / 94 %, period 4 37 / 61 / 85 %, alternate rows 37 / 72 / 86 % (stock dither: 40 / 74 / 82 % with gaps between rows). Picked alternate rows (closest to the stock look, crisp vertically, x-continuous), counted from the cell's top row with the top row unlit: the swell of a lit top row was cut by the row clip, a dark line between rows.
+
+Deviations from the plan:
+
+- D1. Cell and baseline come from a hidden probe xterm (the terminal options, 12 rows), not from a live terminal: works before any terminal exists, and the probe row hosts the self-check. Cell = xterm's device cell / DPR (independent of cols / rows); baseline corrected to that row height.
+- D2. Advance `W` measured in the DOM with `letter-spacing: 0` (xterm puts its width-cache correction on rows as letter-spacing: the first cut measured that in).
+- D3. Double lines: one rule for every double / mixed glyph (a double line is cut by its own side's arm; a single one stops at a double it tees into, else crosses or reaches the far line); lines two light px with a gap of two.
+- D4. ╳ (and its pieces) as one outline: the second band clipped outside the first, spliced onto it along the shared edges.
+- D5. DPR 1 is a second scenario (`terminal-glyphs-1x`, `TIE_SCALE=1`): a CDP device scale override in the same instance changes `devicePixelRatio` but doesn't reliably fire the `resolution` media query (`ENGINE.md` "Harness"), so `watchDpr` didn't run.
+- D6. Failures log on a new always-on tag `font` (not `error`: that fails every scenario as "uncaught in main").
+
+Found vs the spike / engine check: nothing contradicting. Measured besides: the smoothing swell is upward / rightward only (rows above lit stripes at ~45%), so overlapping overdraws brighten a swollen edge row by ~30 levels at cell seams (box line edges, shade stripes): visible only zoomed.
 
 # Upstream status (2026-10-24)
 

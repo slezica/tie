@@ -49,8 +49,30 @@ The tile's cwd at open (`DIRECTORIES.md` "Pathways"). Opened from a terminal: it
 - `t.ptySize` = last size sent; `tie list --json` `term` shows both (+ `pid`). Mismatch = bug (`assertPtySizes`).
 - Grid from the fit addon: parent (`.body`) border box minus `.xterm` padding minus 14 px (xterm's scrollbar, hidden here: right slack). So terminal tiles pad `.xterm` (`--tile-pad`), never `.body` (counted as space: last row cut).
 - Renderer: xterm's DOM renderer (no WebGL). xterm 6.0.0 bug: its width cache measures glyphs with integer `offsetWidth` (12 px: 7.1875 vs 7.2), the gap becomes row letter-spacing, text runs `cols × 0.0125` px past its `overflow: hidden` row, last column cut (2.8 px at 225 cols). `fixWidthCache()` measures fractionally (private API; no-op if it changes). Drop on xterm ≥ 6.1 (canvas measure upstream).
-- Fonts: system fonts only (`appearance.ts`), no web-font load to wait for.
+- Fonts: system fonts (`appearance.ts`), plus the generated block font ("Block font").
 - Check: `terminal-fit` scenario (`termFit`, `assertTermFit`: screen inside body, no text past its row, full rows exactly `cols` cells; float size sweep).
+
+## Block font
+
+The DOM renderer draws every character with the font. Block, box, powerline, legacy-computing and Braille glyphs rarely fill the cell, so QR codes, fields and tables show gaps between rows (record `journal/2026-10-24-terminal-block-glyphs.md`). Tie generates, at runtime, a TrueType font whose glyphs are shaped to the terminal cell and puts it first in the terminal stack. Always on, no setting.
+
+- Scope (521 glyphs, ~46 KB): blocks U+2580–259F, shades U+2591–2593, box drawing U+2500–257F (whole range: light / heavy, dashes, double, rounded corners, diagonals, half lines), powerline U+E0B0–E0BF (triangles, chevrons, half circles, slants; overrides a Nerd Font's own), legacy computing U+1FB00–1FB3B (sextants), U+1FB70–1FB8B (eighths), Braille U+2800–28FF; plus a sentinel U+10FFFD. Glyph sheet: `tie-dev glyphs` (`HARNESS.md`).
+- Font (`core/sfnt.ts`): conventional tables only (head, hhea, maxp, OS/2, hmtx, cmap (3,1,4) + (3,10,12), glyf, loca, name, post v3; no variation / color: stays on CoreText), exact bounds, quadratic curves for arcs. One non-overlapping outline per shape (`core/outline.ts`: rectangle unions, spliced convex pieces): overlapping contours render brighter on shared antialiased edges.
+- Geometry (`core/blockfont.ts`): em 2048, `u = 2048 / fontSize` per CSS px, `d = u / DPR` per device px. Cell W, H = xterm's device cell / DPR; baseline from a DOM probe (canvas maths is a device px off in some configs). Cell boundaries overdraw: top / bottom 2 device px, right 1, left 0 (no seams; rows clip). Interior y edges snap to the device grid (the baseline is painted on it); x edges don't (cells start at fractional x). Advance = the primary font's `W`, so block cells merge into spans like text. Lines: light `max(1, round(fontSize · DPR / 13))` device px, heavy 2 ×, double: two light lines, gap 2 light; one set of line positions for every box glyph, so lines join.
+- Shades: no alpha in a font: horizontal stripes, one device row each (░ 1 in 4, ▒ 1 in 2, ▓ 3 in 4), counted from the cell's top row; the top row stays unlit so CoreText's upward smoothing swell never meets the row clip. Braille: square dots on a 2 × 4 cell grid, rows snapped: patterns line up across rows and columns.
+- Load (`renderer/blockfont.ts`): a hidden probe xterm with the terminal options gives the cell (`_renderService.dimensions`, as the fit addon) and a row for the baseline probe; `new FontFace(name, ArrayBuffer, {unicodeRange, weight: '1 1000', style: 'oblique 0deg 90deg'})` (no fetch: the CSP doesn't apply; one face for every weight and slope: no synthetic bold / italic). The family is set only after the face loaded (in-range glyphs are invisible before). New family name per generation (xterm's width cache is keyed by the font string); the old face is deleted.
+- Self-check (no pixel readback): prepended in the probe, the cell and baseline don't move, and the sentinel (advance 3 W) measures 3 W, regular, bold and italic. Any failure: the family is left out (stock glyphs), log `[font]` (always on, values `untrusted`). Never breaks a terminal.
+- Inputs: font stack, size, line height, letter spacing, DPR (`appearance.ts`: settings, previews, `watchDpr`); never terminal output. One font serves every terminal. Generation + check 30–160 ms; the first terminal at boot waits for it (at most 1 s); later changes show stock glyphs for that moment.
+- Rows clip both ways: Tie's `.xterm .xterm-rows > div { overflow: clip !important }` (`style.css`), not xterm's inline style (6.1 betas set `overflow-y: visible`).
+- Harness: `tie state` `blockFont` (status, family, cell, timing), dev socket `block-font {on}` (stock glyphs to compare). Checks: `terminal-glyphs`, `terminal-glyphs-1x` (pixel scans: no seams in a field, a half-block QR, bands; ▀ edge within 1 device px of the row's middle; no bleed into empty rows with rows styled as 6.1; box lines continuous; bold / italic same ink; cell unchanged; sentinel 3 W; smoothing on and `antialiased`; DPR 2 and 1); unit `core/blockfont.test.ts` (table set, cmap 4 / 12, bounds, fontTools round trip when installed, geometry).
+
+Known limits:
+
+- A run of blocks bleeds 1 device px into a following cell with the default background (right overdraw; a cell with its own background covers it). Accepted.
+- Dim cells show stripes at cell edges (50% alpha overlaps), as with stock fonts. Not fixable in a font.
+- With font smoothing on, edges swell ~0.45 device px up / right: where two cells' overdraws overlap, a swollen edge row is a little brighter (box line edges, shade stripes: a faint 1 px column per cell seam). Shade densities read ~37 / 72 / 86 % with smoothing (stock dithers ~40 / 74 / 82 %), 25 / 50 / 75 % without.
+- Shade stripes break phase at a row boundary when the cell height is an odd number of device px.
+- Overrides the user's font for these characters (no setting; one if someone misses their font's own glyphs).
 
 ## Keys
 

@@ -2,6 +2,20 @@
 
 Notes per release: what changed for the user, and what still needs a manual check. Newest first. Cut with `tie-dev release --version X.Y.Z` (`PACKAGING.md`).
 
+## Unreleased
+
+- Terminals: block, box-drawing, powerline, legacy-computing (sextants, eighths) and Braille characters fill the cell: QR codes, bars and fields without gaps between rows, table lines that join (light, heavy, double, rounded), powerline segments the height of the row, Braille plots evenly spaced. Tie draws them with a font it generates for the current font, size, line height and display (`TERMINALS.md` "Block font"). If that font can't be used, terminals keep the stock glyphs and the log says why (`[font]`).
+- Shade characters `░▒▓` are drawn as fine horizontal stripes (no gaps between rows; a little denser than nominal with font smoothing on).
+- Dev: `tie-dev glyphs`: glyph sheet with stock glyphs vs the block font, one image per group.
+
+Manual testing:
+
+- A real session with `qr`, `btop` (Braille graphs), a powerline prompt (Nerd Font) and box-drawing TUIs; compare with the stock look by eye.
+- Move the window between a Retina and a 1x display: glyphs regenerate (no gaps, no blur after the move).
+- macOS System Settings font smoothing on / off: no seams in a block field or QR.
+- Settings preview: dragging the font size / line height: stock glyphs for a moment, then the block font (no lasting gaps).
+- Dim (`ESC[2m`) blocks: stripes at cell edges (known, as with stock fonts).
+
 ## 0.10.0 (2026-11-25)
 
 - Electron 45.5.0 (Chromium 156.0.8078.109, Node 24.22.3; was 45.4.1). No behaviour change in Tie.
