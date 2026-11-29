@@ -266,6 +266,9 @@ export async function glyphChecks(ctx, h, configs) {
       r.ink = ink.map((v) => +(v / ink[0]).toFixed(3))
       h.assert(r.ink.every((v) => Math.abs(v - 1) < 0.02), `${cfg.name}: regular / bold / italic / bold italic blocks same ink (${r.ink})`)
     }
+    // Every generation passed its self-check: no failure line (`font`, always on).
+    const failed = (await ctx.appLog()).split('\n').filter((l) => l.includes('[font]'))
+    h.assert(!failed.length, `no block font failure logged: ${failed.join(' | ')}`)
     return results
   } finally {
     rmSync(dir, { recursive: true, force: true })
