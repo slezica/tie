@@ -54,6 +54,39 @@ function sextantArt() {
   return [cs.slice(0, 30).join(''), cs.slice(30).join('')]
 }
 
+// Shades: fields of each shade beside █ (`fields`: rows / cols within these lines, for the tone report
+// in dev/glyphs.mjs), a █▓▒░ bar, shades beside half blocks, a progress bar, colours, inverse, and a
+// truecolor ramp made of shades (fg one colour, bg the next: as image-to-text tools draw gradients).
+export function shades() {
+  const W = 14
+  const H = 6
+  const rgb = (fg, bg) => `${ESC}[38;2;${fg.join(';')};48;2;${bg.join(';')}m`
+  const R0 = `${ESC}[0m`
+  // Last field: ▒ with every cell its own span (colours alternating by 1 level: same look, but each
+  // cell paints its own background over its left neighbour's overhang, as in image-to-text output).
+  const FG = [230, 230, 230]
+  const BG = [30, 30, 40]
+  const fields = [...['░', '▒', '▓', '█'].map((ch) => ({ ch })), { ch: '▒', fg: FG, bg: BG, cells: true }].map((f, i) => ({ ...f, row: 0, col: i * (W + 2), w: W, h: H }))
+  const perCell = Array.from({ length: W }, (_, i) => `${rgb([FG[0], FG[1], FG[2] + (i % 2)], [BG[0], BG[1], BG[2] + (i % 2)])}▒`).join('') + R0
+  const lines = Array.from({ length: H }, () => fields.map((f) => (f.cells ? perCell : f.ch.repeat(W))).join('  '))
+  lines.push('')
+  const bar = (n) => ['█', '▓', '▒', '░', ' '].map((c) => c.repeat(n)).join('')
+  for (let r = 0; r < 3; r++) lines.push(`${bar(6)}   ${'███▓▒░   '.repeat(3)}  ${'▀▀▓▓▄▄▒▒▌▐░░▐▌'}`)
+  lines.push(` [${'█'.repeat(14)}▓▒${'░'.repeat(16)}] 42%   ${ESC}[32m[${'█'.repeat(9)}▒${'░'.repeat(10)}]${R0}  ${ESC}[7m ▓▒░ inverse ░▒▓ ${R0}`)
+  lines.push('')
+  const pairs = [[[255, 170, 0], [20, 40, 90]], [[90, 220, 120], [60, 20, 60]], [[230, 230, 230], [200, 40, 40]], [[30, 30, 30], [240, 240, 220]]]
+  for (let r = 0; r < 2; r++) lines.push(pairs.map(([f, b]) => `${rgb(f, b)}${'░'.repeat(4)}${'▒'.repeat(4)}${'▓'.repeat(4)}${R0}`).join(' '))
+  lines.push('')
+  // Truecolor ramp: 16 colours, 4 cells between each pair (█▓▒░ of colour i over colour i + 1).
+  const hue = (t) => [0, 2, 4].map((k) => Math.round(127.5 + 127.5 * Math.cos(2 * Math.PI * (t + k / 6))))
+  for (let r = 0; r < 3; r++) {
+    let s = ''
+    for (let i = 0; i < 20; i++) for (const ch of '█▓▒░') s += rgb(hue(i / 20), hue((i + 1) / 20)) + ch
+    lines.push(s + R0)
+  }
+  return { lines, fields }
+}
+
 export function sheet() {
   const sections = []
   const lines = []
@@ -68,7 +101,7 @@ export function sheet() {
     range(0x2580, 0x259f).filter((c) => !'░▒▓'.includes(c)).join(''),
     ...q.map((r, i) => `${r}   ${field('█', 12, q.length)[i]}   ${i % 2 ? '▀'.repeat(12) : '▄'.repeat(12)}`),
   ])
-  add('shades', 'G2 shades U+2591–2593 (stock: not in the block font)', field(`${'░'.repeat(10)}  ${'▒'.repeat(10)}  ${'▓'.repeat(10)}  ${'█'.repeat(10)}`, 1, 4))
+  add('shades', 'G2 shades U+2591–2593', shades().lines)
   add('box', 'G3 box drawing U+2500–257F', [
     ...spaced(range(0x2500, 0x257f), 32),
     '┌───┬───┐ ┏━━━┳━━━┓ ╔═══╦═══╗ ╭───┬───╮ ┍━━━┯━━━┑ ╓───╥───╖ ╒═══╤═══╕',
