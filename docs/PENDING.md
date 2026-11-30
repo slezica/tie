@@ -63,10 +63,10 @@
 
 31. Guards without a scenario: device choosers: Bluetooth, USB / HID / serial, client certificates (no device in the harness).
 
-32. Flake: `markdown-links` "b.md in the same tile" and `markdown-nav` "plain Down": under full-suite load the first click into a freshly loaded out-of-process frame is sometimes lost (no DOM event in the frame, no request). Standalone 6/6 green. Mitigation: `h.clickIn` moves the pointer first and repeats the click once if the frame didn't take focus. Root cause (OOPIF surface not yet hit-testable?) unconfirmed.
+32. Flake: `markdown-links` / `markdown-nav` lost clicks under load. 2026-11-30: `h.clickIn` proves the click in the frame (pointer move, then mousedown, seen on the target element) and repeats it otherwise; the old focus-based check was blind when `tie focus` had already put focus in the frame (a lost click after it: `markdown-links` "b.md: a back entry", reproduced with `--slow`). Root cause of the loss (OOPIF surface not yet hit-testable?) still unconfirmed; the helper no longer depends on it.
 
 43. Scenarios depend on the screen's size (window = work area; seen 1728x1083 and 2336x1429): geometric checks must not assume one. (Shelf reveal dismissed on a diagonal pointer path in a tall window: kept as is, user 2026-11-22.)
-48. `viewer-text` flaky: `big.js shown` (720 KB file) times out now and then when run beside other hidden-window scenarios (seen 2026-11-29 with the screen locked: 1 of 3 on `7674c2e`, 2 of 5 later; green alone). Not looked into.
+48. Heavy load (~4-7x slower: the unexplained load of 2026-11-29, or `test --e2e --slow` with the screen locked) overruns some 4 s waits: `viewer-text` `big.js shown` (720 KB, 60k lines: the doc arrives and is built in ~0.6 s, then style / layout of the 60k-line DOM holds the frame's main thread past 4 s; quiet: ~0.45 s in all), `markdown-nav` plain Down (the frame gets the keydown, Chromium's keyboard scroll doesn't start within 4 s). Quiet machine, locked or not: 0 failures (counts: `journal/2026-11-30-e2e-flakes.md`). The lock was a confounder (a locked quiet run is as fast as an unlocked one). Options: (a) text viewer virtualized like hex (cost independent of size; `#wrap` `max-content` width needs a measured longest line); (b) accept: e2e results on a loaded machine aren't evidence. Fixed meanwhile: `markdown-nav` mid-glide reads (`h.scrollKey`), lost clicks (32).
 
 ## Directories
 
