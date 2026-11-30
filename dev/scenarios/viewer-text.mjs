@@ -22,7 +22,13 @@ export default async (ctx, h) => {
     const view = (id) => h.contentFrame(ctx, id).then((f) => f.evaluate(() => ({ ...window.text, port: undefined, scrolls: undefined, marks: window.text.marks(), y: Math.round(scrollY), gutter: document.getElementById('gutter').textContent.split('\n').length })))
     const open = async (path, at = t0) => {
       const id = (await ctx.tie('add', path, '--at', at, '--side', 'r')).id
-      await h.waitFor(ctx, () => view(id).then((v) => v.rev), `${path} shown`)
+      // rev only per try (view() carries the whole text and gutter: megabytes for big.js). Timed out:
+      // what the viewer has (doc key, rev, its build timing vs now) in the message.
+      const rev = () => h.contentFrame(ctx, id).then((f) => f.evaluate(() => window.text.rev))
+      await h.waitFor(ctx, rev, `${path} shown`).catch(async (e) => {
+        const s = await h.contentFrame(ctx, id, 2000).then((f) => f.evaluate(() => ({ key: window.text.key, rev: window.text.rev, timing: window.text.timing, now: Math.round(performance.now()) }))).catch((x) => x.message)
+        throw new Error(`${e.message}; viewer: ${JSON.stringify(s)}`)
+      })
       return id
     }
 
@@ -76,15 +82,9 @@ export default async (ctx, h) => {
 
     // Shift+Down: a third of the view.
     const s0 = (await view(id)).y
-    await ctx.page.keyboard.press('Shift+ArrowDown')
-    // Scrolled and settled (same position two frames apart): the reload below must keep it.
-    const s1 = await h.eventually(ctx, async () => {
-      const s1 = (await view(id)).y
-      h.assert(s1 - s0 > 100, `shift+down scrolls (${s0} → ${s1})`)
-      await fr.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-      h.assert((await view(id)).y === s1, 'scroll settled')
-      return s1
-    })
+    // Scrolled and ended (scrollend: the glide is over): the reload below must keep it.
+    const s1 = await h.scrollKey(ctx, fr, 'Shift+ArrowDown')
+    h.assert(s1 - s0 > 100, `shift+down scrolls (${s0} → ${s1})`)
 
     // cmd+R: re-read, rendered as a page (marks cleared), scroll kept.
     const r0 = (await view(id)).renders

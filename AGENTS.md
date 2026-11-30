@@ -128,7 +128,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 - `dev/` (`HARNESS.md`):
   - `lib.mjs`: `launch` (fresh instance; `restart` option: same instance, files kept), `themeIds` / `defaultTheme` (from the sources), `uiStatePath`, `connectPage` (CDP), `tie` / `tieAt` / `tieRaw`, `rpc` (socket), `quitInstance`, `leftovers` (per-instance pty leak check), `screenLocked` (`ioreg`).
   - `helpers.mjs`: scenario helpers (`h`; table in `HARNESS.md`), check counter `checkCount`.
-  - `drive.mjs`: scenario runner (`checks=N`, fails at 0; leak check; `ctx.restart()`: same instance again; `ctx.detach()` / `attach()`: Playwright off / on, hidden-window scenarios). `e2e.mjs`: `test --e2e` (parallel, selection, leak total, `--strict-leaks`; skips: `skip` lines, `--strict-skips`).
+  - `drive.mjs`: scenario runner (`checks=N`, fails at 0; leak check; `ctx.restart()`: same instance again; `ctx.detach()` / `attach()`: Playwright off / on, hidden-window scenarios). `e2e.mjs`: `test --e2e` (parallel, selection, leak total, `--strict-leaks`; skips: `skip` lines, `--strict-skips`; `--slow`: `TIE_SLOW`).
   - `scenarios/*.mjs`: e2e, named by feature, one glob each: `layout-*`, `keys*`, `tabs*`, `shelf*`, `templates`, `viewer-*`, `content-*`, `markdown*`, `html*`, `browser*`, `cwd-*`, `terminal*`, `cli*`, `settings*`, `picker*`, `sec-*`; plus `close-busy`, `css-changes` (`tie-dev css-changes`), `engine` (engine assumption probes, `ENGINE.md`), `lifecycle`, `menu`, `ping`, `quit`.
   - `glyphs.mjs`: `tie-dev glyphs` (glyph sheet: printed, or `--png`: per group, stock vs block font; shades: zoom crops + tone report). `samples/glyphs.mjs`: the sheet (`node dev/samples/glyphs.mjs [group]`, `shades()` fields). `tone.mjs`: `shadeTone` (a shade field's tone, evenness, extents from a screenshot; `glyphs`, `terminal-glyphs`).
   - `viewers.mjs` (+ `viewers.d.mts`): viewer build, `--watch` for hot mode. `mdpage.mjs`: standalone markdown page. `themeshot.mjs`: `tie-dev themeshot` (theme screenshots). `samples/`: viewer fixtures (`markdown.md`; `theme.md`, `theme.py`, `theme-terminal.sh`: themeshot screen).
@@ -195,7 +195,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 - Harness: prefer `tie-dev drive` (fresh offscreen instance). Failed run: read `out/log/runs/<time>-<name>/` first.
 - Harness runs: after a change, only the scenarios of the feature worked on (`test --e2e <names|globs>`) + `test --unit` + `typecheck`. Full `test --e2e` only when specifically needed (shared harness / `lib.mjs`, layout core, handing back a large refactor) and for release prep (`tie-dev release` runs it).
 - Scenarios wait, never sleep for something observable: `h.eventually`, `h.wait*` (`HARNESS.md`); a `ctx.sleep` only for "nothing happens" / debounce, commented.
-- Harness shortcuts: `h.press(ctx, 'Meta+d')` (through main); `ctx.page.keyboard` only for typing. Frame and guest input (real clicks): `export const hiddenWindow = true`. Clicks into content frames: `h.clickIn` (Playwright `evaluate` carries a user gesture: test gesture-less script behaviour from page timers). Guest keys: `h.guestKey(ctx, id, 'Meta+d')`.
+- Harness shortcuts: `h.press(ctx, 'Meta+d')` (through main); `ctx.page.keyboard` only for typing. Frame and guest input (real clicks): `export const hiddenWindow = true`. Clicks into content frames: `h.clickIn` (proven by the frame's own mousedown on the target, retried), keyboard scrolls in a frame: `h.scrollKey` (waits for `scrollend`) (Playwright `evaluate` carries a user gesture: test gesture-less script behaviour from page timers). Guest keys: `h.guestKey(ctx, id, 'Meta+d')`.
 
 ## Toolkit
 
@@ -212,12 +212,13 @@ Commands:
   status                   Show instance info (pid, socket, debug port)
   logs [-f]                Show instance log (enable tags with TIE_DEBUG=layout,shelf,pty,rpc or *)
   test --unit              Unit tests (vitest)
-  test --e2e [--jobs N] [--strict-leaks] [--strict-skips] [names|globs...]
+  test --e2e [--jobs N] [--slow] [--strict-leaks] [--strict-skips] [names|globs...]
                            Scenarios on fresh instances, N at a time (default 4, TIE_JOBS); names or globs
                            (e.g. 'sec-*' shelf* cli-replace) select, none = all; --strict-leaks: leaked
                            ptys fail the run (release); skipped scenarios (a precondition outside Tie, e.g.
                            the screen locked: skip line + reason) never count as passed, --strict-skips:
-                           they fail the run (release)
+                           they fail the run (release); --slow: instances at background QoS (taskpolicy -b,
+                           ~3-4x slower: timing flakes of a loaded machine)
   typecheck                tsc --noEmit
   layout                   ASCII render of the board
   frames                   Window frame tree: url, origin, pid, out-of-process (content frames)

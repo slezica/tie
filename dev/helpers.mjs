@@ -678,34 +678,71 @@ export async function osDrop(ctx, at, data) {
 
 // Real click on an element inside a content frame (hidden-window scenarios route it into the
 // frame). `meta`: cmd held.
-// Under load, the first click into a freshly loaded out-of-process frame is sometimes lost (the
-// frame's surface isn't hit-testable yet): the pointer is moved there first and the click is
-// repeated once if the frame didn't take focus.
+// Proven in the frame, not guessed from focus: the target element is marked, the frame counts
+// pointer events that reach it (capture listeners). The pointer moves onto it first, and the click
+// waits until the frame saw that move land on the target (under load, a freshly loaded or resized
+// out-of-process frame isn't hit-testable at once). A click whose mousedown never reached the
+// target (lost, or landed elsewhere on stale geometry) is measured again and repeated, up to 3 tries.
 export async function clickIn(ctx, frame, selector, { meta = false } = {}) {
-  const b = await frame.locator(selector).first().boundingBox()
-  if (!b) throw new Error(`not visible in frame: ${selector}`)
-  const x = b.x + Math.min(b.width / 2, 10)
-  const y = b.y + b.height / 2
-  // Lost click = nothing happened: focus still where it was, no dialog or menu opened by it.
-  const where = () => ctx.page.evaluate(() => { const a = document.activeElement; return (a?.tagName ?? '') + ':' + (a?.closest?.('.tile')?.dataset.id ?? '') + ':' + (document.querySelector('.dialog-backdrop, .menu') ? 'modal' : '') })
-  const lost = async (before) => (await where()) === before && !before.startsWith('IFRAME') && !before.endsWith('modal')
-  await ctx.page.mouse.move(x, y)
-  await ctx.sleep(80) // pointer over the frame before the click (hit-testing: nothing observable to wait for)
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const before = await where()
+  const loc = frame.locator(selector).first()
+  // The frame's counters for the marked target: [moves on it, mousedowns on it].
+  const arm = () =>
+    loc.evaluate((el) => {
+      if (!window.__tieClick) {
+        const c = (window.__tieClick = { target: null, moves: 0, downs: 0 })
+        const on = (k) => (e) => c.target && e.composedPath().includes(c.target) && c[k]++
+        addEventListener('mousemove', on('moves'), true)
+        addEventListener('mousedown', on('downs'), true)
+      }
+      window.__tieClick.target = el
+      return { moves: window.__tieClick.moves, downs: window.__tieClick.downs }
+    })
+  const seen = () => frame.evaluate(() => ({ moves: window.__tieClick.moves, downs: window.__tieClick.downs }))
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const b = await loc.boundingBox()
+    if (!b) throw new Error(`not visible in frame: ${selector}`)
+    const x = b.x + Math.min(b.width / 2, 10)
+    const y = b.y + b.height / 2
+    const c0 = await arm()
+    // Two moves: the second lands on (x, y) even when the pointer was already there.
+    await ctx.page.mouse.move(x + 1, y)
+    await ctx.page.mouse.move(x, y)
+    await waitFor(ctx, async () => (await seen()).moves > c0.moves, 'pointer over the target', 1000).catch(() => {})
     if (meta) await ctx.page.keyboard.down('Meta')
     await ctx.page.mouse.click(x, y)
     if (meta) await ctx.page.keyboard.up('Meta')
-    for (let t = 0; t < 500; t += 50) {
-      if (!(await lost(before))) {
-        // Focus went to the iframe: its document has it a moment later (keys typed now reach it).
-        if ((await where()).startsWith('IFRAME')) await waitFor(ctx, () => frame.evaluate(() => document.hasFocus()), 'frame focused', 1000).catch(() => {})
-        return
-      }
-      await ctx.sleep(50)
+    const hit = await waitFor(ctx, async () => (await seen().catch(() => ({ downs: Infinity }))).downs > c0.downs, 'click reached the target', 1000).then(() => true, () => false)
+    if (hit) {
+      // Focus went to the iframe: its document has it a moment later (keys typed now reach it).
+      if ((await ctx.page.evaluate(() => document.activeElement?.tagName)) === 'IFRAME') await waitFor(ctx, () => frame.evaluate(() => document.hasFocus()), 'frame focused', 1000).catch(() => {})
+      return
     }
-    ctx.log(`clickIn: click #${attempt + 1} lost (${selector})`)
+    ctx.log(`clickIn: click #${attempt + 1} didn't reach ${selector}`)
   }
+  throw new Error(`clickIn: no click reached ${selector} in 3 tries`)
+}
+
+// A key typed into a focused content frame (hidden window) that scrolls it, and that scroll done:
+// the frame's `scrollend` (keyboard scrolls animate; a position that holds a moment under load is
+// not the end). Returns the frame's scrollY after. A key that scrolls nothing: no scrollend, its
+// position returned after `ms` (the caller's assertion reports it).
+export async function scrollKey(ctx, frame, key, ms = 4000) {
+  const ends = () =>
+    frame.evaluate(() => {
+      if (window.__tieScrollEnds === undefined) {
+        window.__tieScrollEnds = 0
+        document.addEventListener('scrollend', () => window.__tieScrollEnds++)
+      }
+      return window.__tieScrollEnds
+    })
+  await ends()
+  // Events of an earlier scroll still due (an instant jump's scrollend comes with the next frame):
+  // fired before two animation frames' callbacks run (scroll steps come first in a rendering update).
+  await frame.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+  const n = await ends()
+  await ctx.page.keyboard.press(key)
+  await waitFor(ctx, async () => (await ends()) > n, `${key}: scroll ended`, ms).catch(() => {})
+  return frame.evaluate(() => Math.round(scrollY))
 }
 
 // Local web site for browser tiles: `route(path, req)` → string (html) | {status, headers, body} |

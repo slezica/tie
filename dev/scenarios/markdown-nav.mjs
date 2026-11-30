@@ -125,17 +125,9 @@ async function keys(ctx, h, f) {
 
   const y = async () => (await h.mdState(ctx, id)).scrollY
   const third = await frame.evaluate(() => Math.round(innerHeight / 3))
-  // A key's scroll done: the position moved and holds (keyboard scrolling animates): stable over
-  // 120 ms, the poll's step.
-  const key = async (k) => {
-    const prev = await y()
-    await ctx.page.keyboard.press(k)
-    await h.waitFor(ctx, async () => {
-      const a = await y()
-      await ctx.sleep(120) // stability window (debounce), not a wait for something
-      return a !== prev && a === (await y())
-    }, `${k} scrolled`).catch(() => {}) // no scroll: the assertion after it reports
-  }
+  // A key's scroll done: the frame's scrollend (keyboard scrolls animate; a position holding a moment
+  // under load is not the end: once read mid-glide, 2026-11-29).
+  const key = (k) => h.scrollKey(ctx, frame, k)
 
   await key('ArrowDown')
   const small = await y()
