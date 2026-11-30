@@ -722,27 +722,40 @@ export async function clickIn(ctx, frame, selector, { meta = false } = {}) {
   throw new Error(`clickIn: no click reached ${selector} in 3 tries`)
 }
 
-// A key typed into a focused content frame (hidden window) that scrolls it, and that scroll done:
-// the frame's `scrollend` (keyboard scrolls animate; a position that holds a moment under load is
-// not the end). Returns the frame's scrollY after. A key that scrolls nothing: no scrollend, its
-// position returned after `ms` (the caller's assertion reports it).
+// A key typed into a focused content frame (hidden window) that scrolls it, and that scroll done,
+// as the frame sees it: after its keydown, a scroll away from where the key found it, then scrollend,
+// then the position holding over the next two rendered frames (a glide moves every frame). Keyboard
+// scrolls glide (a position holding a moment under load is not the end), and an earlier scroll's or
+// zoom's scroll / scrollend can still be due, even after the keydown (flushed first, then ignored by
+// the rule). Returns the frame's scrollY after. A key that scrolls nothing: returns after `ms`, the
+// phase reached logged (the caller's assertion reports it).
 export async function scrollKey(ctx, frame, key, ms = 4000) {
-  const ends = () =>
-    frame.evaluate(() => {
-      if (window.__tieScrollEnds === undefined) {
-        window.__tieScrollEnds = 0
-        document.addEventListener('scrollend', () => window.__tieScrollEnds++)
-      }
-      return window.__tieScrollEnds
-    })
-  await ends()
-  // Events of an earlier scroll still due (an instant jump's scrollend comes with the next frame):
-  // fired before two animation frames' callbacks run (scroll steps come first in a rendering update).
+  await frame.evaluate(() => {
+    if (!window.__tieScroll) {
+      const c = (window.__tieScroll = { phase: 'idle', from: 0 })
+      const frames2 = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn))
+      addEventListener('keydown', () => c.phase === 'armed' && ((c.phase = 'key'), (c.from = scrollY)), true)
+      document.addEventListener('scroll', () => {
+        if ((c.phase === 'key' && scrollY !== c.from) || c.phase === 'ending') c.phase = 'scrolling'
+      })
+      document.addEventListener('scrollend', () => {
+        if (c.phase !== 'scrolling') return
+        c.phase = 'ending'
+        const y = scrollY
+        frames2(() => c.phase === 'ending' && (c.phase = scrollY === y ? 'done' : 'scrolling'))
+      })
+    }
+    window.__tieScroll.phase = 'flushing'
+  })
+  // Scroll events already due come with the next rendering updates, before these frames' callbacks.
   await frame.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
-  const n = await ends()
+  await frame.evaluate(() => (window.__tieScroll.phase = 'armed'))
   await ctx.page.keyboard.press(key)
-  await waitFor(ctx, async () => (await ends()) > n, `${key}: scroll ended`, ms).catch(() => {})
-  return frame.evaluate(() => Math.round(scrollY))
+  const state = () => frame.evaluate(() => ({ phase: window.__tieScroll.phase, y: Math.round(scrollY), focus: document.hasFocus() }))
+  const done = await waitFor(ctx, async () => (await state()).phase === 'done', `${key}: scroll ended`, ms).then(() => true, () => false)
+  const s = await state()
+  if (!done) ctx.log(`scrollKey: ${key} not done in ${ms} ms: ${JSON.stringify(s)}`)
+  return s.y
 }
 
 // Local web site for browser tiles: `route(path, req)` → string (html) | {status, headers, body} |
