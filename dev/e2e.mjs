@@ -23,6 +23,7 @@ for (let i = 0; i < args.length; i++) {
   else if (/^-j\d+$/.test(a)) jobs = Number(a.slice(2))
   else if (a === '--strict-leaks') strictLeaks = true
   else if (a === '--strict-skips') strictSkips = true
+  else if (a === '--slow') process.env.TIE_SLOW = '1' // instances at background QoS (lib.mjs launch)
   else if (a.startsWith('-')) (console.error(`unknown option: ${a}`), process.exit(1))
   else patterns.push(a.replace(/^dev\/scenarios\//, '').replace(/\.mjs$/, ''))
 }
@@ -86,7 +87,7 @@ await Promise.all(
 for (const n of names.filter((n) => exclusive.has(n))) await one(n)
 
 const failed = names.filter((n) => lines.get(n).startsWith('FAIL')).length
-const total = `${names.length - failed - skips}/${names.length} passed${skips ? `, ${skips} skipped` : ''}, ${Math.round((Date.now() - t0) / 1000)}s, jobs ${jobs}, ptys leaked ${leaks}`
+const total = `${names.length - failed - skips}/${names.length} passed${skips ? `, ${skips} skipped` : ''}, ${Math.round((Date.now() - t0) / 1000)}s, jobs ${jobs}${process.env.TIE_SLOW === '1' ? ' (slow)' : ''}, ptys leaked ${leaks}`
 writeFileSync(join(run, 'summary.txt'), names.map((n) => lines.get(n)).join('\n') + '\n' + total + '\n')
 console.log(total)
 if (strictLeaks && leaks > 0) (console.log(`--strict-leaks: ${leaks} pty leak(s), see the (ptys +N) lines`), (fail = 1))

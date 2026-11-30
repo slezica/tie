@@ -213,7 +213,11 @@ export async function launch(instance = `drive-${process.pid}`, opts = {}) {
   const bin = join(ROOT, 'node_modules/electron/dist/Electron.app/Contents/MacOS/Electron')
   // Electron's binary is downloaded by `install-electron` (our postinstall), not by its package.
   if (!existsSync(bin)) throw new Error(`no Electron binary at ${bin}: run npm install (postinstall downloads it)`)
-  const child = spawn(bin, ELECTRON_ARGS, { cwd: ROOT, env, stdio: ['ignore', err, err] })
+  // TIE_SLOW=1 (`test --e2e --slow`): the instance at background QoS (`taskpolicy -b`: efficiency
+  // cores, lowest priority; its processes inherit it), about the speed of a locked or sleeping Mac
+  // (2026-11-30: scenario times as in a locked run). For timing-sensitive flakes (HARNESS.md "Slow").
+  const slow = process.env.TIE_SLOW === '1'
+  const child = slow ? spawn('/usr/sbin/taskpolicy', ['-b', bin, ...ELECTRON_ARGS], { cwd: ROOT, env, stdio: ['ignore', err, err] }) : spawn(bin, ELECTRON_ARGS, { cwd: ROOT, env, stdio: ['ignore', err, err] })
   // The info file, once complete: main writes it in place, so a read may catch it half-written
   // (seen under parallel load).
   const info = () => {

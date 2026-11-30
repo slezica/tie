@@ -19,12 +19,13 @@ Commands:
   status                   Show instance info (pid, socket, debug port)
   logs [-f]                Show instance log (enable tags with TIE_DEBUG=layout,shelf,pty,rpc or *)
   test --unit              Unit tests (vitest)
-  test --e2e [--jobs N] [--strict-leaks] [--strict-skips] [names|globs...]
+  test --e2e [--jobs N] [--slow] [--strict-leaks] [--strict-skips] [names|globs...]
                            Scenarios on fresh instances, N at a time (default 4, TIE_JOBS); names or globs
                            (e.g. 'sec-*' shelf* cli-replace) select, none = all; --strict-leaks: leaked
                            ptys fail the run (release); skipped scenarios (a precondition outside Tie, e.g.
                            the screen locked: skip line + reason) never count as passed, --strict-skips:
-                           they fail the run (release)
+                           they fail the run (release); --slow: instances at background QoS (taskpolicy -b,
+                           ~3-4x slower: timing flakes of a loaded machine)
   typecheck                tsc --noEmit
   layout                   ASCII render of the board
   frames                   Window frame tree: url, origin, pid, out-of-process (content frames)
@@ -195,7 +196,7 @@ case "$cmd" in
         shift
         if needs_build; then build; fi
         exec node dev/e2e.mjs "$@" ;;
-      *) echo "test --unit | --e2e [--jobs N] [--strict-leaks] [--strict-skips] [names|globs...]"; exit 1 ;;
+      *) echo "test --unit | --e2e [--jobs N] [--slow] [--strict-leaks] [--strict-skips] [names|globs...]"; exit 1 ;;
     esac ;;
   typecheck)
     exec npx tsc --noEmit -p tsconfig.json ;;
