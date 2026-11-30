@@ -73,6 +73,8 @@ const state = startViewer(
     },
     scrolls: new Map<string, number>(),
     marks: live.marks,
+    // Harness timing of the last doc: performance.now() at its arrival, ms to build and place it.
+    timing: { at: 0, ms: 0 },
   },
 )
 
@@ -103,6 +105,7 @@ function onMessage(msg: Message) {
   const m = msg as unknown as Doc
   // Same file, changed on disk: live update (the view doesn't move, changed lines marked). Else a
   // page: top, or where this file was (reload).
+  const t0 = performance.now()
   const isLive = m.key === state.key && m.scroll === 'keep'
   if (state.key && !isLive) state.scrolls.set(state.key, scrollY)
   state.key = m.key
@@ -111,4 +114,5 @@ function onMessage(msg: Message) {
   state.lang = langOf(m.key)
   show(state.text, isLive ? 'live' : 'page')
   if (!isLive) scrollTo(0, m.scroll === 'restore' ? (state.scrolls.get(m.key) ?? 0) : 0)
+  state.timing = { at: Math.round(t0), ms: Math.round(performance.now() - t0) }
 }

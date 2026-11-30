@@ -64,6 +64,7 @@ export function frameSurface(host: Host, spec: FrameSpec): FrameSurface {
   let port: Port | null = null
   let readyTimer: ReturnType<typeof setTimeout> | null = null
   let ready = false // viewer answered this document's handshake
+  let initAt = 0 // tie:init posted (logged with `ready`)
   let dog = watchdog(Date.now())
   let ticker: ReturnType<typeof setInterval> | null = null
   let dead = false // failed: frame gone, error shown
@@ -137,6 +138,7 @@ export function frameSurface(host: Host, spec: FrameSpec): FrameSurface {
       if (readyTimer) clearTimeout(readyTimer)
       readyTimer = null
       ready = true
+      debug('content', 'ready', host.id, spec.viewer, `${Date.now() - initAt} ms`) // since tie:init (harness timing)
       dog = watchdog(Date.now())
       ticker ??= setInterval(onTick, TICK_MS)
       frame?.classList.remove('loading') // shown now: the viewer has its theme (init), the document its own styles
@@ -171,6 +173,7 @@ export function frameSurface(host: Host, spec: FrameSpec): FrameSurface {
       readyTimer = null
       graceTimer ??= setTimeout(() => fail('Page crashed', 'crashed'), NAV_GRACE_MS)
     }
+    initAt = Date.now()
     frame?.contentWindow?.postMessage({ type: 'tie:init', ...spec.init?.() }, '*', [ch.port2])
     if (readyTimer) clearTimeout(readyTimer)
     readyTimer = setTimeout(() => fail('Content did not load', 'no ready'), READY_MS)

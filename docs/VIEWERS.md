@@ -21,7 +21,7 @@ File kinds besides markdown (`MARKDOWN.md`): text, image, hex (Tie viewers: the 
 - Live (`live.ts`): changed lines marked, view never moves, edge markers, `n` (as markdown, `MARKDOWN.md` "Live updates").
 - Keys: Shift+↑/↓ third-page scroll (animated), `n`, `cmd+R` reload (page render, scroll kept), `cmd+=` / `cmd+-` / `cmd+0` page zoom. Links: not clickable.
 - Empty file: "(empty file)".
-- Harness: `window.text` (`rev`, `key`, `text`, `lang`, `highlighted`, `lines`, `renders`, `marks()`).
+- Harness: `window.text` (`rev`, `key`, `text`, `lang`, `highlighted`, `lines`, `renders`, `marks()`, `timing {at, ms}`: last doc's arrival (`performance.now()`) and build + place time). Host side (app log): `[content] ready <tile> <kind> N ms` (since `tie:init`), `[<kind>] doc sent <tile> <rev> <size>`.
 
 ## Image (`viewers/image.ts`)
 

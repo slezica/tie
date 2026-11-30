@@ -108,6 +108,7 @@ export function fileView(host: Host, opts: OpenOpts, spec: FileKindSpec): Surfac
       const bytes = doc.bytes.slice()
       frame.post({ ...msg, bytes }, [bytes.buffer])
     } else frame.post({ ...msg, text: doc.text })
+    debug(kind, 'doc sent', host.id, doc.rev, doc.bytes?.length ?? doc.text?.length ?? 0) // harness timing (size: bytes or chars)
     view = { scroll: 'keep', hash: '' }
   }
 
