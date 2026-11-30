@@ -1,5 +1,5 @@
 // Shared harness utilities: instance info, tie CLI wrapper, CDP page connection, fresh instances.
-import { spawn, execFile } from 'node:child_process'
+import { spawn, execFile, execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, openSync, mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
@@ -12,6 +12,18 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const ELECTRON_ARGS = ['.', '-ApplePersistenceIgnoreState', 'YES']
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// The macOS screen is locked (console session): IORegistry root `IOConsoleLocked`, or the session's
+// `CGSSessionScreenIsLocked` (older systems). Windows then never reach the screen (h.hideWindow).
+// null: unknown (ioreg failed).
+export function screenLocked() {
+  try {
+    const out = execFileSync('ioreg', ['-n', 'Root', '-d1'], { encoding: 'utf8', timeout: 5000 })
+    return /"IOConsoleLocked" = Yes/.test(out) || /"CGSSessionScreenIsLocked"=Yes/.test(out)
+  } catch {
+    return null
+  }
+}
 
 // Theme ids of `THEMES` (src/renderer/themes.ts), in order, read from the source (the harness can't
 // import TypeScript): keys quoted or not, at the object's first level.
@@ -255,7 +267,6 @@ export function ptys() {
 // processes inherit it), from `ps eww`. After stop: terminal processes left behind (holding a pty) or
 // spawn-helpers stuck in the kernel (the pty wedge). Per instance: parallel runs don't disturb it.
 // Electron's own helpers (no tty) may linger a moment and are not counted.
-import { execFileSync } from 'node:child_process'
 export function leftovers(instance) {
   const out = execFileSync('ps', ['eww', '-o', 'pid=,tty=,command=', '-U', String(process.getuid())], { encoding: 'utf8', maxBuffer: 64 << 20 })
   const mark = ` TIE_INSTANCE=${instance} `

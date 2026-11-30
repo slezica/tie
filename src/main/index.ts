@@ -258,12 +258,26 @@ const devMethods: Record<string, (params: unknown) => unknown> = {
   },
   // Hidden as the real app's window is when hidden or covered (page `hidden`, no rAF; with
   // TIE_THROTTLE). A never-shown window counts as visible: shown once (transparent, inactive: nothing
-  // on screen, no focus taken), then hidden.
+  // on screen, no focus taken), then hidden. Each step waits for Electron's macOS `show` / `hide`,
+  // fired by the window's occlusion state (what the page's visibility follows). The show never lands
+  // while the screen is locked or another app holds the display (exclusive fullscreen): hiding a window
+  // that never reached the screen changes nothing (`{shown: false}`; the harness skips, HARNESS.md).
   'window-hide': async () => {
-    win?.setOpacity(0)
-    win?.showInactive()
-    await new Promise((done) => setTimeout(done, 300)) // hidden in the same turn: the page never notices either
-    win?.hide()
+    const w = win
+    if (!w) return { shown: false, hidden: false }
+    const event = (name: 'show' | 'hide', ms: number) =>
+      new Promise<boolean>((done) => {
+        const on = () => (clearTimeout(timer), done(true))
+        const timer = setTimeout(() => (w.off(name as 'show', on), done(false)), ms)
+        w.once(name as 'show', on)
+      })
+    w.setOpacity(0)
+    const show = event('show', 3000)
+    w.showInactive()
+    const shown = await show
+    const hide = shown ? event('hide', 3000) : Promise.resolve(false)
+    w.hide()
+    return { shown, hidden: await hide }
   },
   // The UI page as Chromium sees it, over 1 s: visibility state, animation frames run. Asked from
   // main: an attached debugger (Playwright) keeps a hidden window's page visible and painting.

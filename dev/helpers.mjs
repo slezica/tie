@@ -1,7 +1,7 @@
 import { inflateSync } from 'node:zlib'
 import { homedir } from 'node:os'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { rpc } from './lib.mjs'
+import { rpc, screenLocked } from './lib.mjs'
 
 // Composable scenario helpers. All take ctx = { page, tie, shot, sleep, instance }.
 
@@ -338,6 +338,12 @@ export function assert(cond, msg) {
   checks++
 }
 
+// The scenario can't run here (a precondition outside Tie: the screen locked...): stops it as
+// skipped, not passed (drive exit 3, `skip` line in test --e2e). Only for conditions Tie can't change.
+export function skip(reason) {
+  throw Object.assign(new Error(reason), { skipped: true })
+}
+
 // Every terminal's pty size matches its xterm grid (catches missed resizes).
 // Pty resizes are async (IPC to main): retried a while after a layout change.
 export async function assertPtySizes(ctx, ms = 4000) {
@@ -640,16 +646,19 @@ export async function pickCancel(ctx, ms) {
 // `hidden` with no animation frames (main's view, `window-state`). Needs `hiddenWindow` and
 // `env = { TIE_THROTTLE: '1' }` (throttling on). After it: socket only (ctx.tie); ctx.attach() to
 // look at the page again (visible again from then on).
+// The window must reach the screen once (main's `show`, from its occlusion state) for the hide to
+// count: never while the screen is locked or another app holds the display (exclusive fullscreen
+// game): skipped, with the reason (HARNESS.md "Hidden window").
 export async function hideWindow(ctx) {
-  await rpc(ctx.instance, 'window-hide')
+  const r = await rpc(ctx.instance, 'window-hide')
+  if (!r?.shown) skip(`window never reached the screen, so it can't be hidden: ${screenLocked() ? 'screen locked' : 'screen not locked: another app holds the display? (exclusive fullscreen)'}`)
   await ctx.detach()
   let state
   for (let i = 0; i < 5; i++) {
     state = await rpc(ctx.instance, 'window-state')
     if (state.visibility === 'hidden' && state.frames === 0) break
   }
-  // A locked screen keeps it "visible" (the show-once before the hide doesn't count there): HARNESS.md.
-  assert(state.visibility === 'hidden' && state.frames === 0, `window hidden, no animation frames (fails while the screen is locked): ${JSON.stringify(state)}`)
+  assert(state.visibility === 'hidden' && state.frames === 0, `window hidden, no animation frames: ${JSON.stringify({ ...state, hideEvent: r.hidden })}`)
 }
 
 // Resize the window (dev socket `window-size`); waits for the renderer to re-layout.

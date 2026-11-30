@@ -78,6 +78,12 @@ mkdirSync(shotDir, { recursive: true })
 
 let browser
 let code = 0
+// An uncaught exception in main (logged `[error]`, main/index.ts) fails the run, whatever the checks said.
+const crashed = (raise = true) => {
+  const crashes = (existsSync(join(runDir, 'app.log')) ? readFileSync(join(runDir, 'app.log'), 'utf8') : '').split('\n').filter((l) => / \[error\] /.test(l))
+  if (crashes.length && raise) throw new Error(`uncaught in main (${crashes.length}):\n${crashes.slice(0, 3).join('\n')}`)
+  return crashes.length > 0
+}
 try {
   const conn = await connectPage(instance)
   browser = conn.browser
@@ -137,15 +143,27 @@ try {
   const result = await Promise.race([mod.default(ctx, helpers), new Promise((_, no) => (timer = setTimeout(() => no(new Error(`scenario timed out after ${limit / 1000} s (TIE_SCENARIO_TIMEOUT)`)), limit)))])
   clearTimeout(timer)
   if (result !== undefined) console.log(typeof result === 'string' ? result : JSON.stringify(result, null, 2))
+  crashed()
   // A scenario file that checked nothing (no assert, waitFor or eventually passed) proves nothing:
   // fails. Ad hoc runs (stdin) only report the count.
-  // An uncaught exception in main (logged `[error]`, main/index.ts) fails the run, whatever the checks said.
-  const crashes = (existsSync(join(runDir, 'app.log')) ? readFileSync(join(runDir, 'app.log'), 'utf8') : '').split('\n').filter((l) => / \[error\] /.test(l))
-  if (crashes.length) throw new Error(`uncaught in main (${crashes.length}):\n${crashes.slice(0, 3).join('\n')}`)
   if (helpers.checkCount() === 0 && spec !== '-') throw new Error('scenario ran no checks (h.assert, h.waitFor, h.eventually or a helper built on them)')
 } catch (e) {
-  console.error(e.stack || e.message)
-  code = 1
+  // h.skip: a precondition outside Tie (screen locked...): exit 3, neither passed nor failed. A crash
+  // in main still fails it.
+  if (e?.skipped) {
+    try {
+      crashed()
+    } catch (c) {
+      e = c
+    }
+  }
+  if (e?.skipped) {
+    console.log(`SKIP: ${e.message}`)
+    code = 3
+  } else {
+    console.error(e.stack || e.message)
+    code = 1
+  }
 } finally {
   await browser?.close().catch(() => {})
   if (fresh && !keep) {
