@@ -1,6 +1,6 @@
 // Terminal glyph sheet: every character the block font draws (TERMINALS.md "Block font"), by group,
 // listed and in use (QR, fields, tables, prompts, plots). `node dev/samples/glyphs.mjs [group]` in
-// any terminal; `tie-dev glyphs` shoots it with the block font on and off. Exports `sheet()` (text +
+// any terminal; `tie-dev glyphs` prints it, `--png` shoots it with the block font on and off. Exports `sheet()` (text +
 // row ranges per section) for the tool.
 const ESC = '\x1b'
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String.fromCodePoint(a + i))

@@ -38,10 +38,11 @@ Commands:
                            PNG of a representative screen per theme (all tile kinds, ANSI colors, code tokens,
                            chrome) + <theme>-settings.png (panel); default tmp/themeshot/<theme>.png; fresh instance;
                            --contrast: WCAG ratio table per UI role (contrast.txt beside the PNGs)
-  glyphs [--group G] [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]
-                           Terminal glyph sheet (dev/samples/glyphs.mjs) with stock glyphs vs the block font,
-                           one side-by-side PNG per group (default tmp/glyphs/<group>.png); shades: also ×4 zoom crops
-                           and a tone / evenness report per field (dev/tone.mjs); fresh instance
+  glyphs [--group G] [--png [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]]
+                           Terminal glyph sheet (dev/samples/glyphs.mjs): printed in this terminal (all groups, or
+                           one: blocks, shades, box, powerline, legacy, braille). --png: fresh instance, stock glyphs
+                           vs the block font, one side-by-side PNG per group (default tmp/glyphs/<group>.png);
+                           shades: also ×4 zoom crops and a tone / evenness report per field (dev/tone.mjs)
   drive <scenario|-> [--attach] [--keep]
                            Run Playwright scenario (file in dev/scenarios, path, or - for stdin).
                            Fresh instance by default; --attach uses running instance;
@@ -210,7 +211,7 @@ case "$cmd" in
     if needs_build; then build; fi
     exec node dev/themeshot.mjs "$@" ;;
   glyphs)
-    if needs_build; then build; fi
+    if [[ " $* " == *" --png "* ]] && needs_build; then build; fi
     exec node dev/glyphs.mjs "$@" ;;
   frames)
     exec node dev/frames.mjs ;;

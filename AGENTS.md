@@ -130,7 +130,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `helpers.mjs`: scenario helpers (`h`; table in `HARNESS.md`), check counter `checkCount`.
   - `drive.mjs`: scenario runner (`checks=N`, fails at 0; leak check; `ctx.restart()`: same instance again; `ctx.detach()` / `attach()`: Playwright off / on, hidden-window scenarios). `e2e.mjs`: `test --e2e` (parallel, selection, leak total, `--strict-leaks`).
   - `scenarios/*.mjs`: e2e, named by feature, one glob each: `layout-*`, `keys*`, `tabs*`, `shelf*`, `templates`, `viewer-*`, `content-*`, `markdown*`, `html*`, `browser*`, `cwd-*`, `terminal*`, `cli*`, `settings*`, `picker*`, `sec-*`; plus `close-busy`, `css-changes` (`tie-dev css-changes`), `engine` (engine assumption probes, `ENGINE.md`), `lifecycle`, `menu`, `ping`, `quit`.
-  - `glyphs.mjs`: `tie-dev glyphs` (glyph sheet per group, stock vs block font; shades: zoom crops + tone report). `samples/glyphs.mjs`: the sheet (`node dev/samples/glyphs.mjs [group]`, `shades()` fields). `tone.mjs`: `shadeTone` (a shade field's tone, evenness, extents from a screenshot; `glyphs`, `terminal-glyphs`).
+  - `glyphs.mjs`: `tie-dev glyphs` (glyph sheet: printed, or `--png`: per group, stock vs block font; shades: zoom crops + tone report). `samples/glyphs.mjs`: the sheet (`node dev/samples/glyphs.mjs [group]`, `shades()` fields). `tone.mjs`: `shadeTone` (a shade field's tone, evenness, extents from a screenshot; `glyphs`, `terminal-glyphs`).
   - `viewers.mjs` (+ `viewers.d.mts`): viewer build, `--watch` for hot mode. `mdpage.mjs`: standalone markdown page. `themeshot.mjs`: `tie-dev themeshot` (theme screenshots). `samples/`: viewer fixtures (`markdown.md`; `theme.md`, `theme.py`, `theme-terminal.sh`: themeshot screen).
   - `frames.mjs`, `layout.mjs`, `screenshot.mjs`: `tie-dev frames | layout | screenshot`. `css-changes.mjs`: `tie-dev css-changes` (devtools CSS edits → diff vs `style.css`). `ptydump.sh`: pty wedge snapshot.
   - `package-check.mjs` (fuses + smoke), `install-check.sh` (`tie-dev check-install`), `electron-check.mjs`.
@@ -231,10 +231,11 @@ Commands:
                            PNG of a representative screen per theme (all tile kinds, ANSI colors, code tokens,
                            chrome) + <theme>-settings.png (panel); default tmp/themeshot/<theme>.png; fresh instance;
                            --contrast: WCAG ratio table per UI role (contrast.txt beside the PNGs)
-  glyphs [--group G] [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]
-                           Terminal glyph sheet (dev/samples/glyphs.mjs) with stock glyphs vs the block font,
-                           one side-by-side PNG per group (default tmp/glyphs/<group>.png); shades: also ×4 zoom crops
-                           and a tone / evenness report per field (dev/tone.mjs); fresh instance
+  glyphs [--group G] [--png [--font F] [--size N] [--line-height N] [--cell-width N] [--out DIR]]
+                           Terminal glyph sheet (dev/samples/glyphs.mjs): printed in this terminal (all groups, or
+                           one: blocks, shades, box, powerline, legacy, braille). --png: fresh instance, stock glyphs
+                           vs the block font, one side-by-side PNG per group (default tmp/glyphs/<group>.png);
+                           shades: also ×4 zoom crops and a tone / evenness report per field (dev/tone.mjs)
   drive <scenario|-> [--attach] [--keep]
                            Run Playwright scenario (file in dev/scenarios, path, or - for stdin).
                            Fresh instance by default; --attach uses running instance;

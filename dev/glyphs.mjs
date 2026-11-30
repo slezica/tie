@@ -12,14 +12,25 @@ const argv = process.argv.slice(2)
 const die = (msg) => (console.error(`glyphs: ${msg}`), process.exit(1))
 const OPTS = { '--out': 'out', '--font': 'fontFamily', '--size': 'fontSize', '--line-height': 'lineHeight', '--cell-width': 'cellWidth', '--group': 'group' }
 const o = {}
-for (let i = 0; i < argv.length; i += 2) {
+let png = false
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--png') { png = true; continue } // prettier-ignore
   const k = OPTS[argv[i]]
-  if (!k) die(`unknown option ${argv[i]} (${Object.keys(OPTS).join(', ')})`)
+  if (!k) die(`unknown option ${argv[i]} (--png, ${Object.keys(OPTS).join(', ')})`)
   if (argv[i + 1] === undefined) die(`${argv[i]} needs a value`)
-  o[k] = argv[i + 1]
+  o[k] = argv[++i]
 }
-const { sections } = sheet()
+const { text, sections } = sheet()
 if (o.group && !sections.some((s) => s.id === o.group)) die(`unknown group ${o.group}: ${sections.map((s) => s.id).join(', ')}`)
+if (!png) {
+  // Default: print the sheet (all groups, or one) in this terminal: the glyphs as the terminal draws them.
+  const extra = Object.keys(o).filter((k) => k !== 'group')
+  if (extra.length) die(`${Object.entries(OPTS).filter(([, v]) => extra.includes(v)).map(([f]) => f).join(', ')}: only with --png`)
+  const rows = text.split('\r\n')
+  const s = sections.find((x) => x.id === o.group)
+  process.stdout.write((s ? rows.slice(s.row, s.row + s.rows) : rows).join('\n') + '\n')
+  process.exit(0)
+}
 const settings = {}
 if (o.fontFamily) settings.fontFamily = o.fontFamily
 for (const k of ['fontSize', 'lineHeight', 'cellWidth']) if (o[k]) settings[k] = Number(o[k])
