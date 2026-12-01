@@ -58,3 +58,8 @@ Implementation choices beyond the coded items:
 - `first` anchor for every kind: at or after the current match (else the view's top); none after it: the closest before (a terminal at the bottom finds the newest match above, not the oldest in the scrollback).
 - Counter: `0/N` when there are matches but no current one, `0/0` in red when none, `N+` when capped (viewers and html 10 000, terminal 1000).
 - Queries are one line, capped at 1000 chars. `tie state` (dev only) exposes the boxes and their queries; `tie list` doesn't (the query is the user's text, the socket's other callers needn't see it).
+
+After review (2026-12-01):
+
+- **V2**: Terminal: the current match is the terminal's selection, so opening search replaces a selection. Accepted (the fix is an own scan instead of the addon).
+- **M1**: Minimum query stays 1 character, no debounce: every keystroke searches. Left as is, to judge in practice. Options if it bothers: **O1** debounce (~150 ms, Enter immediate), **O2** 1 character only on Enter, **O3** both.
