@@ -1,17 +1,9 @@
 # Pending
 
-Codes: section letter + number (`T44`), permanent.
-
-- Number: unique across the file, never reused, never renumbered. Next: 49.
-- Letter: the section (I Interface, A Alerts, T Tiles, C CLI, M Markdown, S Security, B Browser, H Harness, D Directories, L Layout, G Docs).
-- New item: next number, any position in its section. Removed item: its number retires.
-- Older references use the bare number (`PENDING 44` = `T44`).
-
 ## Interface
 
 - **I1**: Html dynamic pages: not supported (static only, decision 2026-10-21; option B of the security review). Revisit if real use needs sandboxed JS with no network; the alternative is a local server + browser tile.
 - **I2**: Settings panel review: five pages (Appearance, Bindings, Terminal, Files, Security); structure, naming and scopes deserve a pass before more settings land.
-- **I3**: Done 2026-11-18: key bindings editable in the settings panel (`SETTINGS.md` "Bindings page", record `journal/2026-11-16-configurable-bindings.md`).
 - **I40**: Bindings on non-US layouts: untested (key names come from Electron's `input.key`: letters, `+` as its own key, dead keys). Not pressing.
 - **I4**: Exit dialog checkbox: restore tabs + layout on next launch. Variants and trade-offs to analyze first (terminal state, content tiles, scrollback).
 - **I5**: Review feature, binding and menu discoverability.
@@ -27,15 +19,13 @@ Codes: section letter + number (`T44`), permanent.
 
 ## Tiles
 
-- **T9**: Done 2026-11-13: root = the context tile's cwd when it holds the file (`DIRECTORIES.md` 5, record `journal/2026-11-13-content-roots.md`).
 - **T10**: Markdown: scroll lost on back/forward to a file under another root (the frame reloads with a new token → top; same root: kept). A viewer reload already restores the last reported scroll (`scrolled`). Left: a per-path scroll map in the host (`fileview.ts`).
 - **T11**: Markdown: outline, search (`MARKDOWN.md`: none by design so far).
-- **T12**: Done 2026-11-28: terminal block / box / powerline / legacy / Braille glyphs from a generated block font (`TERMINALS.md` "Block font", record `journal/2026-10-24-terminal-block-glyphs.md`).
 - **T44**: xterm 6.1 upgrade: `fixWidthCache` would throw there (width cache moved to `OffscreenCanvas.measureText`): remove it with the upgrade (`TERMINALS.md` "Size"). Rows' `overflow-y: visible` in 6.1 needs nothing: Tie's row clip wins (`terminal-glyphs`). Its width cache sees the block face (measured): advances unchanged.
 - **T45**: Block font, untested: the macOS font smoothing setting (only the CSS switch, `antialiased`); a real DPR change between two displays (`watchDpr` regenerates; the harness's CDP override doesn't flip the `resolution` media query: `ENGINE.md` "Harness"; 1x checked at launch by `terminal-glyphs-1x`).
 - **T47**: Block font shades `░▒▓`: done 2026-11-29 as a second, color face (flat tones, `TERMINALS.md` "Block font" Shades; record "Shades"). Remains: a screen full of shades repaints ~2–3× slower than stock glyphs (path-drawn color glyphs); if it bites, a setting for stock shades, or revisit when Skia caches path-drawn color glyphs. Real window (GPU raster) checked only offscreen; with CPU raster the self-check falls back to stock shades.
 - **T46**: Block font: a setting to keep the user's own glyphs for these ranges (Nerd Font powerline, a font's Braille), if anyone misses them (record "Settled" 5).
-- **T39**: Terminal images: sixel / iTerm inline images (`qr -render sixel`, `imgcat`) not rendered (no decoder). Needs `@xterm/addon-image` (0.9.0 stable, 0.10 beta); its worker + canvas need checking against the renderer choice (T12) and `SECURITY.md` (payload caps). Independent of the glyph fix.
+- **T39**: Terminal images: sixel / iTerm inline images (`qr -render sixel`, `imgcat`) not rendered (no decoder). Needs `@xterm/addon-image` (0.9.0 stable, 0.10 beta); its worker + canvas need checking against the renderer choice (block font, `TERMINALS.md` "Block font") and `SECURITY.md` (payload caps). Independent of the glyph fix.
 
 ## CLI
 
@@ -53,7 +43,6 @@ Codes: section letter + number (`T44`), permanent.
 - **S19**: Per-tile capabilities (shell without pty power): terminals as `<webview>`s with their own preload, not `nodeIntegrationInSubFrames`.
 - **S20**: OS drag entering straight over a content frame goes to the frame (it can read dropped files; no way out but `openLink`). Mitigated: `body.os-drag` shield once the drag is over the shell; viewers refuse drops.
 - **S21**: Gesture rule = frame focused, not a fresh user activation: once the user clicked into a frame, script in it may post gesture verbs until focus leaves (scripts can't focus the frame by themselves: Blink policy, `SECURITY.md`; they may re-focus it within Chromium's transient activation window after a click). Today no untrusted script runs in a content frame (viewers are Tie's; html pages static, `SECURITY.md` "Html static"); matters again with html dynamic pages (I1). Option: transient activation on the UI side too (main can't see input routed into out-of-process frames; a trusted signal would need the viewer or a different mechanism).
-- **S22**: Done 2026-11-13: roots = the context cwd (html too), `--root` for file tiles, `/` asks (record `journal/2026-11-13-content-roots.md`).
 - **S23**: Sandbox as a Tie feature (to discuss): Tie launches agents / commands in a sandbox (seatbelt profile, container) and brokers the socket; then per-tile tokens, ownership scoping and prompts (never / once / always) become the broker's policy rather than theatre. Research first: microsoft/mxc, `sandbox-exec` profiles as Claude Code and Codex use them, Apple Containerization, what agents expect.
 - **S24**: Html: persistent storage per file (opt-in; today in memory, per open), range requests (media seeking), subfolder watch.
 
@@ -77,7 +66,6 @@ Codes: section letter + number (`T44`), permanent.
 
 ## Directories
 
-- **D34**: Done 2026-11-01: `docs/DIRECTORIES.md`, record `journal/2026-10-30-working-directories.md` (cwd on every tile, inherited from the context tile).
 - **D35**: TCC prompts (2026-10-30): every `tie-dev install` changes Tie.app's cdhash, invalidating its TCC records; the next `sec-browser-session` (mic) and picker walks into protected folders prompt again, and prompts can hide behind windows. Options: a stable signing identity (Developer ID or a self-signed certificate in the keychain: same code requirement across builds), or the harness launching from a plain terminal so prompts land on the dev Electron.app. HARNESS.md "macOS permission prompts". May no longer apply to harness runs from a Tie terminal (G37).
 
 ## Layout
