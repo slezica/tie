@@ -698,6 +698,84 @@ body.tile-drag #tab-add.drop {
   color: var(--text);
   pointer-events: none;
 }
+/* Search box (find.ts): one per tile, over the body's top-right corner, in the UI (content can't
+   draw or read it). Input, counter, previous / next / close. */
+.find {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  z-index: 10; /* over xterm's layers, frames and guests */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px 3px 3px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px var(--shadow);
+  font: 12px var(--ui-font);
+  line-height: normal;
+}
+.find[hidden] {
+  display: none;
+}
+.find-input {
+  width: 180px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--fg-a);
+  color: var(--text);
+  font: 12px var(--ui-font);
+  caret-color: var(--accent);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.find-input:focus {
+  background: var(--fg-b);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+.find-input::placeholder {
+  color: var(--faint);
+}
+.find-count {
+  min-width: 44px;
+  padding: 0 4px;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.find.none .find-count {
+  color: var(--red);
+}
+.find-btn {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  padding: 0;
+  cursor: pointer;
+}
+.find-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.find-btn:hover {
+  color: var(--text);
+  background: var(--fg-b);
+}
+.tile.collapsed-h .find,
+.tile.collapsed-v .find {
+  display: none;
+}
 .btn {
   flex: none;
   width: 22px;

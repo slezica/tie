@@ -1,5 +1,6 @@
 // Content frame → host requests: typed verbs, pure validators (renderer-safe, unit-tested).
 // docs/TILES.md. Main re-validates meaning (e.g. openExternal's scheme check).
+import { FIND_LIMIT } from './find'
 
 export type Request =
   | { verb: 'ready' }
@@ -9,6 +10,7 @@ export type Request =
   | { verb: 'hover'; href: string } // pointer over a link ('' = left): the host shows its real target in the link strip
   | { verb: 'blocked'; n: number } // html: scripts the document CSP refused so far (bootstrap counts violations)
   | { verb: 'scrolled'; y: number } // the viewer's scroll position (throttled): the host restores it after a viewer reload (dev)
+  | { verb: 'found'; id: number; current: number; total: number } // find results for the host's search `id` (1-based current, 0 = none): the box's counter
 export type Verb = Request['verb']
 
 const MAX_URL = 4096
@@ -32,6 +34,14 @@ const VERBS: { [V in Verb]: { keys: string[]; gesture?: true; build: (d: Data) =
   hover: { keys: ['href'], build: (d) => (str(d.href, MAX_URL) ? { verb: 'hover', href: d.href } : null) },
   blocked: { keys: ['n'], build: (d) => (int(d.n, 1_000_000) ? { verb: 'blocked', n: d.n } : null) },
   scrolled: { keys: ['y'], build: (d) => (int(d.y, 100_000_000) ? { verb: 'scrolled', y: d.y } : null) },
+  // SECURITY: numbers only (never the query or matched text back): the host shows them as text.
+  found: {
+    keys: ['id', 'current', 'total'],
+    build: (d) =>
+      int(d.id, Number.MAX_SAFE_INTEGER) && int(d.total, FIND_LIMIT) && int(d.current, FIND_LIMIT) && d.current <= d.total
+        ? { verb: 'found', id: d.id, current: d.current, total: d.total }
+        : null,
+  },
 }
 
 // SECURITY: frame messages are untrusted (any script in the frame can post anything). Only plain

@@ -12,6 +12,7 @@ export type Action =
   | 'new-tab' | 'close-tab' | 'next-tab' | 'prev-tab'
   | 'nav-back' | 'nav-forward' | 'nav-reload' | 'nav-location' // active tile's navigation (Surface.nav); no-op elsewhere
   | 'zoom-in' | 'zoom-out' | 'zoom-reset' // active tile's page zoom (Surface.zoom: html, browser); no-op elsewhere
+  | 'find' // active tile's search box (Surface.find); no-op elsewhere
   | 'quit' // asks first (renderer quit.ts); never suspended (main/keys.ts)
   | `tab-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`
 
@@ -53,6 +54,7 @@ export const ACTIONS: readonly ActionSpec[] = [
   { id: 'zoom-in', label: 'Zoom in', chord: 'Cmd+=', aliases: ['Cmd+Shift++', 'Cmd++'] },
   { id: 'zoom-out', label: 'Zoom out', chord: 'Cmd+-' },
   { id: 'zoom-reset', label: 'Reset zoom', chord: 'Cmd+0' },
+  { id: 'find', label: 'Find in tile', chord: 'Cmd+F' },
   { id: 'quit', label: 'Quit', chord: 'Cmd+Q' },
 ]
 

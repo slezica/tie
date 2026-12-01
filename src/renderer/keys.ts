@@ -10,6 +10,7 @@ import { neighbor as rank } from '@core/focus'
 import { kindSpec } from './kinds'
 import { navAction, focusLocation } from './nav'
 import { templateOpts } from './drag'
+import { openFind } from './find'
 
 // Text fields keep their own editing shortcuts; the terminal's hidden textarea does not count.
 function editingText(target: Element | null): boolean {
@@ -105,6 +106,8 @@ export function run(action: Action) {
       return active()?.surface.zoom?.(-1)
     case 'zoom-reset':
       return active()?.surface.zoom?.(0)
+    case 'find':
+      return active() && openFind(active()!)
     case 'quit':
       return void askQuit()
     default:

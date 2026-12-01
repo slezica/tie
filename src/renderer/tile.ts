@@ -6,6 +6,7 @@ import { kindSpec, type Host, type OpenOpts } from './kinds'
 import { noteActivity } from './shelf'
 import { closeTile, setCwd } from './ops'
 import { createNavBar, refreshNav } from './nav'
+import { findFound, closeFind, disposeFind } from './find'
 
 export function displayTitle(t: Tile): string {
   return t.customTitle || t.surface.title()
@@ -63,6 +64,7 @@ export function createTile(kind: Kind, opts: OpenOpts = {}): Tile {
       strip.textContent = text ?? ''
       strip.hidden = !text
     },
+    found: (r) => void (host.alive() && findFound(tile, r)),
   }
   S.tiles.set(id, tile)
   tile.surface = factory(host, opts)
@@ -130,6 +132,7 @@ function refreshPills(t: Tile) {
 export function showError(t: Tile, message: string) {
   t.error = message
   debug('app', 'tile error', t.id, message)
+  closeFind(t) // nothing left to search
   const el = document.createElement('div')
   el.className = 'tile-error'
   el.innerHTML = `<div class="word">Error</div><div class="msg"></div>`
@@ -139,6 +142,7 @@ export function showError(t: Tile, message: string) {
 }
 
 export function disposeTile(t: Tile) {
+  disposeFind(t.id)
   t.surface.dispose()
   t.el.remove()
   S.tiles.delete(t.id)

@@ -16,6 +16,8 @@ export const ICON = {
   close: svg('<path d="M4 4l8 8M12 4l-8 8"/>'),
   back: svg('<path d="M10 3.5L5.5 8l4.5 4.5"/>'),
   forward: svg('<path d="M6 3.5l4.5 4.5L6 12.5"/>'),
+  up: svg('<path d="M3.5 10L8 5.5l4.5 4.5"/>'), // search box: previous match
+  down: svg('<path d="M3.5 6L8 10.5 12.5 6"/>'), // next match
   reload: svg('<path d="M13 8a5 5 0 1 1-1.5-3.6"/><path d="M13 2.5v3h-3"/>'),
   // Push pin (shelf reveal: pin it open); crossed = release.
   pin: svg('<path d="M5.5 2h5M6.5 2v4.5L4 9.5h8L9.5 6.5V2M8 9.5V14"/>'),

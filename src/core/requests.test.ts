@@ -8,6 +8,8 @@ describe('parseRequest', () => {
     expect(parseRequest({ verb: 'scrolled', y: 120 })).toEqual({ verb: 'scrolled', y: 120 })
     expect(parseRequest({ verb: 'scrolled', y: 0 })).toEqual({ verb: 'scrolled', y: 0 })
     expect(parseRequest({ verb: 'scrolled', y: 100_000_000 })).toEqual({ verb: 'scrolled', y: 100_000_000 }) // the bound itself
+    expect(parseRequest({ verb: 'found', id: 3, current: 2, total: 17 })).toEqual({ verb: 'found', id: 3, current: 2, total: 17 })
+    expect(parseRequest({ verb: 'found', id: 0, current: 0, total: 0 })).toEqual({ verb: 'found', id: 0, current: 0, total: 0 })
     const m = { verb: 'openLink', url: 'https://example.com' }
     const r = parseRequest(m)
     expect(r).toEqual(m)
@@ -30,6 +32,12 @@ describe('parseRequest', () => {
       { verb: 'scrolled', y: Infinity },
       { verb: 'scrolled', y: NaN },
       { verb: 'scrolled', y: '120' },
+      { verb: 'found', id: 1, current: 3, total: 2 }, // current past the total
+      { verb: 'found', id: 1, current: 0, total: 10_001 }, // past FIND_LIMIT
+      { verb: 'found', id: -1, current: 0, total: 0 },
+      { verb: 'found', id: 1, current: 1.5, total: 2 },
+      { verb: 'found', id: 1, current: 1, total: 2, query: 'secret' }, // never text back
+      { verb: 'found', id: 1, current: 1 },
       { verb: 'openLink' },
       { verb: 'openLink', url: 42 },
       { verb: 'openLink', url: 'https://x', cmd: 'id' },
@@ -65,7 +73,7 @@ describe('link and page verbs (file views, html bootstrap)', () => {
   })
   it('gesture verbs: link opens', () => {
     // Every verb, by type: a verb added to requests.ts and missing here fails typecheck.
-    const gesture: Record<Verb, boolean> = { ready: false, pong: false, openLink: true, followLink: true, hover: false, blocked: false, scrolled: false }
+    const gesture: Record<Verb, boolean> = { ready: false, pong: false, openLink: true, followLink: true, hover: false, blocked: false, scrolled: false, found: false }
     for (const [v, g] of Object.entries(gesture)) expect([v, needsGesture(v as Verb)]).toEqual([v, g])
   })
   it('hover, blocked: bounded; no title verb (content never names its tile)', () => {

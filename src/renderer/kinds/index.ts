@@ -9,6 +9,7 @@ import { terminalKind } from './terminal'
 import { fileView } from '../fileview'
 import { htmlKind } from './html'
 import { browserKind } from '../guest'
+import type { FindDir } from '@core/find'
 
 export interface OpenOpts {
   title?: string // custom title ('' = automatic)
@@ -35,6 +36,7 @@ export interface Host {
   error(message: string): void // failed to start: message replaces the content
   close(): void
   hint(text: string | null): void // link strip at the tile's bottom-left (hovered link's real target); null hides
+  found(r: FindResult): void // results of the kind's search (Surface.find): the search box's counter
 }
 
 export interface Surface {
@@ -52,9 +54,24 @@ export interface Surface {
   info?(): Record<string, unknown> // extra fields for `tie list --json`
   nav?: Nav // navigates: the host shows the nav bar (nav.ts); keys cmd+[ / ] / R / L
   zoom?(dir: 1 | -1 | 0): void // page zoom (html, browser): cmd+= / cmd+- / cmd+0 (`@core/zoom` steps); shown as a pill
+  find?: Find // searches its content: the tile's search box (cmd+F, renderer/find.ts)
   pills?: Pill[] // states the kind shows in its title bar (html: "Scripts blocked"; file kinds: "Missing"); toggles if they have one
   busy?(): Promise<Busy | null> // running something closing would kill (terminals); null = idle. Asked at close / quit time
   unload?(): Promise<boolean> // may the content go? (browser: the page's beforeunload, the user asked); false = keep the tile
+}
+
+// Search in a tile (docs/TILES.md "Find"). The host's box drives it; results come back through
+// `Host.found` (asynchronously for frames and guests). While a query is set (until `clear`), the
+// kind re-runs it when its content changes (dir `refresh`: recount, no scroll) and reports again.
+export interface Find {
+  search(query: string, dir: FindDir): void // query non-empty, one line (`@core/find` cleanQuery); smart case
+  clear(): void // box dismissed (or query emptied): highlights gone, nothing re-runs
+  state?(): Record<string, unknown> // harness (`tie state` find): the kind's view of it
+}
+export interface FindResult {
+  current: number // 1-based, 0 = none
+  total: number // capped (`FIND_LIMIT`, terminal 1000): the counter shows "N+"
+  limit?: number // the cap if not FIND_LIMIT
 }
 
 // What a busy tile is running: a name for dialogs, null if unknown (e.g. a background job).
@@ -106,11 +123,12 @@ export function registerKind(spec: KindSpec) {
 }
 
 // File kinds: the file view (fileview.ts) + the kind's viewer (src/viewers/<kind>.ts). One line each.
-const fileKind = (kind: Kind, icon: Glyph, zoom = false): KindSpec => ({ kind, factory: (host, opts) => fileView(host, opts, { kind, icon, zoom }), opens: 'file' })
+// `zoom`: page zoom keys; `find`: the search box (the viewer searches: src/viewers/find.ts).
+const fileKind = (kind: Kind, icon: Glyph, o: { zoom?: boolean; find?: boolean } = {}): KindSpec => ({ kind, factory: (host, opts) => fileView(host, opts, { kind, icon, ...o }), opens: 'file' })
 
 registerKind({ kind: 'terminal', factory: terminalKind, opens: 'bare' })
-registerKind(fileKind('markdown', 'markdown', true)) // docs/MARKDOWN.md; zoom keys
-registerKind(fileKind('text', 'text', true)) // docs/VIEWERS.md; zoom keys
+registerKind(fileKind('markdown', 'markdown', { zoom: true, find: true })) // docs/MARKDOWN.md
+registerKind(fileKind('text', 'text', { zoom: true, find: true })) // docs/VIEWERS.md
 registerKind(fileKind('image', 'image'))
 registerKind(fileKind('hex', 'hex'))
 registerKind({ kind: 'html', factory: htmlKind, opens: 'file' }) // docs/VIEWERS.md

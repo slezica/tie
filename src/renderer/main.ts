@@ -57,7 +57,7 @@ tiles.addEventListener('pointerdown', (e) => {
   if (location(id) !== 'shelved' || S.pinned === id) {
     // A button on a tile squashed by a zoom: no activation (it would unzoom and move the button
     // from under the pointer before the click); the button's action decides.
-    if (S.active !== id && !(squashed(id) && target.closest('.btn'))) activate(id, { focus: !target.closest('.navbar .location') })
+    if (S.active !== id && !(squashed(id) && target.closest('.btn'))) activate(id, { focus: !target.closest('.navbar .location, .find') })
   } else if (S.revealed === id && !target.closest('.btn.pin')) pin(id) // a click into a hover reveal pins it (SHELF.md); Pin acts on click
   if (target.closest('.rz')) return startFloatResize(e, id)
   if (e.button !== 0 || target.closest('.btn') || !target.closest('.titlebar')) return

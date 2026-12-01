@@ -12,6 +12,7 @@ import { defaultSize } from '@core/barsize'
 import { setBarSize, storedSizes, shownSizes } from './barsize'
 import { blockInfo, setBlockDisabled } from './blockfont'
 import { refreshTerminals } from './appearance'
+import { findInfo } from './find'
 
 interface Params {
   id?: TileId
@@ -245,6 +246,7 @@ const methods: Record<string, (p: Params) => unknown> = {
     selected: [...S.selected],
     barSizes: { stored: storedSizes(), shown: shownSizes() },
     blockFont: blockInfo(),
+    find: findInfo(), // search boxes (dev only: holds the queries)
   }),
   // Harness (dev builds only): a bar's size set as a resize ending would (clamped to today's limits,
   // applied, persisted to the UI state file). px null: the default (as a double-click).
