@@ -10,7 +10,7 @@ import { activate, pin } from './ops'
 import { parseRequest, needsGesture, type Request, type Verb } from '@core/requests'
 import { watchdog, tick, pong, TICK_MS } from '@core/watchdog'
 import { policyOf } from '@core/policy'
-import type { Host, Surface } from './kinds'
+import type { Find, Host, Surface } from './kinds'
 
 export type Handlers = { [V in Verb]?: (req: Extract<Request, { verb: V }>) => void }
 
@@ -25,6 +25,7 @@ export interface FrameSpec {
   page?: string // document kinds: the page to show, path relative to root (as on disk)
   onNavigate?: (page: string) => void // document kinds: the frame now shows `page` (relative, decoded)
   onChanged?: () => void // document kinds: something in the root folder changed
+  find?: boolean // searchable: the viewer (or the html bootstrap) answers `tie:find` (viewers/find.ts)
 }
 
 // What a content kind gets back: the Surface, plus messages to its viewer and root changes.
@@ -72,6 +73,12 @@ export function frameSurface(host: Host, spec: FrameSpec): FrameSurface {
   const navigates = policy?.nav === 'within-root' // documents navigate: a closed port may be a navigation
   let page = spec.page ?? '' // documents: page shown now (relative to root, decoded)
   let graceTimer: ReturnType<typeof setTimeout> | null = null
+  // Search (spec.find, docs/TILES.md "Find"): the box's query, sent to this frame only; results
+  // (numbers) accepted for the latest search id only. A new document (load, reload, root change):
+  // searched again on its `ready` (U5).
+  let findQuery = ''
+  let findId = 0
+  const postFind = (dir: 'first' | 'next' | 'prev' | 'refresh') => surface.post({ type: 'tie:find', id: ++findId, query: findQuery, dir })
 
   const stop = () => {
     if (readyTimer) clearTimeout(readyTimer)
@@ -143,7 +150,10 @@ export function frameSurface(host: Host, spec: FrameSpec): FrameSurface {
       ticker ??= setInterval(onTick, TICK_MS)
       frame?.classList.remove('loading') // shown now: the viewer has its theme (init), the document its own styles
       spec.onReady?.()
+      if (findQuery) postFind('refresh')
     }
+    // SECURITY: numbers only (parseRequest), for this tile's latest search; shown as text by the box.
+    if (req.verb === 'found') return void (spec.find && findQuery && req.id === findId && host.found({ current: req.current, total: req.total }))
     const fn = spec.handlers[req.verb] as ((r: Request) => void) | undefined
     if (fn) fn(req)
     else if (req.verb !== 'ready') debug('security', 'unhandled request', host.id, req.verb)
@@ -270,6 +280,20 @@ export function frameSurface(host: Host, spec: FrameSpec): FrameSurface {
       debug('content', 'root', host.id, spec.viewer)
     },
     origin: () => (token ? `tie-content://${token}` : null),
+    ...(spec.find && {
+      find: {
+        search: (q, dir) => {
+          findQuery = q
+          postFind(dir)
+        },
+        clear: () => {
+          findQuery = ''
+          findId++
+          surface.post({ type: 'tie:find-clear' })
+        },
+        state: () => ({ id: findId }),
+      } satisfies Find,
+    }),
     load: (p) => {
       if (!frame || !token || dead || !navigates) return
       const [path, hash] = [p.replace(/#.*$/, ''), p.match(/#.*$/)?.[0] ?? '']

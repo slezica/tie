@@ -60,7 +60,7 @@ const gutter = document.getElementById('gutter')!
 const live = createLive(linesEl)
 
 const state = startViewer(
-  { name: 'text', onMessage, keys: { n: live.next } },
+  { name: 'text', onMessage, keys: { n: live.next }, find: { root: () => linesEl, insetLeft: () => gutter.getBoundingClientRect().right } },
   {
     rev: '',
     key: '',

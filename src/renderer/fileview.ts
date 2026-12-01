@@ -76,6 +76,7 @@ export interface FileKindSpec {
   kind: Kind // content kind: viewer name, policy row, debug tag
   icon: Glyph
   zoom?: boolean // page zoom keys (cmd+= / - / 0): flowing text (markdown, text); not fitted or virtualized viewers
+  find?: boolean // the search box (cmd+F): the viewer searches (viewers/find.ts); not image, hex
 }
 
 export function fileView(host: Host, opts: OpenOpts, spec: FileKindSpec): Surface {
@@ -140,6 +141,7 @@ export function fileView(host: Host, opts: OpenOpts, spec: FileKindSpec): Surfac
     root, // set at mount, before the frame mounts
     title: kind,
     icon: spec.icon,
+    find: spec.find,
     init: () => ({ theme: themeMessage() }), // applied before `ready`: the first paint shown is themed
     onReady: () => {
       sendZoom() // a new document (root change, viewer reload): the tile's zoom again, before the doc

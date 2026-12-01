@@ -6,6 +6,8 @@
 // supplies only its pipeline. Harness view: window.viewer (also window[name]). docs/TILES.md
 // "Viewers".
 
+import { createFind, highlightCss, type DocFind } from './find'
+
 // The page's nonce (script tag): styles and scripts added later carry it (CSP).
 export const NONCE = (document.currentScript as HTMLScriptElement | null)?.nonce ?? ''
 
@@ -23,6 +25,7 @@ export interface ViewerSpec {
   anchor?(id: string): Element | null // in-page target of #id (decoded)
   links?: boolean // <a> clicks → followLink requests (else clicks on links do nothing)
   keys?: Record<string, () => void> // plain keys (no modifiers), frame focused
+  find?: { root(): Element | null; insetLeft?(): number } // searchable (the tile's search box, find.ts): what, and a left area covering text
 }
 
 export interface ViewerState {
@@ -59,6 +62,20 @@ style(`
 
 let anchorOf: ViewerSpec['anchor'] = undefined
 
+// Find (viewers with `find`): highlights in the theme's yellow (all matches tinted, the current one
+// solid). The document changed (live.ts `place`): searched again once the caller has positioned the
+// view (microtask), no scroll.
+let docFind: DocFind | null = null
+let refreshing = false
+export function contentChanged() {
+  if (!docFind || refreshing) return
+  refreshing = true
+  queueMicrotask(() => {
+    refreshing = false
+    docFind?.refresh()
+  })
+}
+
 // Scroll to the element of `#id` (percent-decoded), if the viewer has anchors.
 export function scrollToHash(hash: string) {
   let id = hash.replace(/^#/, '')
@@ -78,6 +95,12 @@ export function startViewer<T extends object>(spec: ViewerSpec, extra: T): Viewe
   const w = window as unknown as Record<string, unknown>
   w.viewer = w[spec.name] = state
   anchorOf = spec.anchor
+  if (spec.find) {
+    style(highlightCss('color-mix(in srgb, var(--a3) 35%, transparent)', 'background-color: var(--a3); color: var(--bg);'))
+    const f = spec.find
+    docFind = createFind({ root: f.root, insetLeft: f.insetLeft, report: (r) => state.port?.postMessage(r) })
+    Object.defineProperty(state, 'find', { get: () => docFind!.state(), enumerable: true })
+  }
 
   // Scroll position to the host (throttled): kept there, restored after a viewer reload (dev).
   let scrollTimer = 0
@@ -110,6 +133,7 @@ export function startViewer<T extends object>(spec: ViewerSpec, extra: T): Viewe
     if (m.type === 'scroll') return scrollToHash(String(m.hash ?? ''))
     // Page zoom (cmd+= / -, fileview.ts): CSS zoom on the root, as browser zoom does.
     if (m.type === 'tie:zoom') return void (typeof m.factor === 'number' && (document.documentElement.style.zoom = String(m.factor)))
+    if (docFind?.onMessage(m)) return
     spec.onMessage(m)
   }
 

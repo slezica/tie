@@ -5,7 +5,7 @@
 // strings: only what the viewer built (sanitized) enters the page.
 import morphdom from 'morphdom'
 import * as marks from './marks'
-import { style } from './runtime'
+import { style, contentChanged } from './runtime'
 
 // Short stable hash (FNV-1a, base 36): block keys (and diagram ids).
 export function hash(s: string): string {
@@ -74,6 +74,7 @@ export function createLive(root: HTMLElement, opts: LiveOpts = {}) {
       }
       live.renders++
       marks.refresh()
+      contentChanged() // an open search runs again (runtime.ts)
     },
     next: () => marks.next(), // `n`: newest unseen change
     marks: marks.view,

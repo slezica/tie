@@ -153,6 +153,7 @@ const state = startViewer(
     anchor,
     links: true,
     keys: { n: live.next },
+    find: { root: () => docEl },
   },
   {
     rev: '',
