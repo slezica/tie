@@ -57,6 +57,7 @@ export function htmlKind(host: Host, opts: OpenOpts): Surface {
     viewer: 'html',
     root, // set at mount, before the frame mounts
     page: '',
+    find: true, // the bootstrap searches (K4)
     title: 'html',
     icon: ICON,
     handlers: {

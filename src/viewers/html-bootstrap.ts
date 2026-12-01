@@ -1,7 +1,7 @@
 // Html bootstrap: injected by main (content.ts) first in the <head> of every html document an html
 // tile shows, inline (the document CSP allows this one script, by nonce; the page's own scripts never run). The page's only link to the host:
 // handshake (one MessagePort from the UI), watchdog pong, link hovers, clicks and window.open → requests,
-// scripts the CSP blocked (count)
+// scripts the CSP blocked (count), find (the search box: highlights, counts)
 // (the host routes them: same folder in the tile, other files beside, the web after a confirm),
 // scroll kept across reloads. docs/VIEWERS.md "Html".
 //
@@ -10,6 +10,8 @@
 // them as hostile (typed verbs, gesture rule, routing, confirm for the web). What keeps the page in
 // is the sandbox, its own origin, the document CSP and the nav lock, not this file. Built ASCII-only
 // and without "</script" (main checks before injecting).
+import { createFind, highlightCss } from './find'
+
 ;(() => {
   // Captured before any page script runs: later patches of these don't affect the bootstrap.
   const addEvent = EventTarget.prototype.addEventListener
@@ -28,6 +30,27 @@
   let port: MessagePort | null = null
   const send = (m: object) => port && postTo.call(port, m)
 
+  // Find (K4, the tile's search box; viewers/find.ts): the page's rendered text, highlighted with the
+  // CSS Custom Highlight API (no DOM change). Works whatever the page's own scripts are: they never
+  // run ("Scripts blocked" or not), this does (nonce). Colors: Chromium's find-in-page ones (the
+  // page's own colors are unknown; browser tiles show the same). The rules go in a constructed sheet
+  // (adoptedStyleSheets): nothing added to the page's DOM.
+  let findSheet = false
+  const find = createFind({
+    root: () => document.body ?? document.documentElement,
+    report: (r) => {
+      if (!findSheet) {
+        findSheet = true
+        try {
+          const sheet = new CSSStyleSheet()
+          sheet.replaceSync(highlightCss('#ffff00', 'background-color: #ff9632; color: #000000;'))
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+        } catch {}
+      }
+      send(r)
+    },
+  })
+
   // Handshake: the host posts tie:init with one port after each load. Capture phase, first
   // listener: the page never sees the port.
   addEvent.call(
@@ -43,6 +66,7 @@
         if (m.data?.type === 'tie:ping') send({ verb: 'pong', n: m.data.n })
         // Page zoom (cmd+= / -, kinds/html.ts): CSS zoom on the root, as browser zoom does.
         if (m.data?.type === 'tie:zoom' && typeof m.data.factor === 'number') document.documentElement.style.zoom = String(m.data.factor)
+        if (m.data && typeof m.data === 'object') find.onMessage(m.data)
       }
       // After the page's first paint (two rAFs: the host shows the frame on `ready`; before a
       // first submitted frame an out-of-process frame shows as a white placeholder).
