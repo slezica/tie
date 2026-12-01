@@ -27,7 +27,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 
 - `docs/IDEA.md`: original concept.
 - `docs/RELEASES.md`: release notes, newest first: changes, pending manual testing, known issues.
-- `docs/PENDING.md`: backlog, open questions.
+- `docs/PENDING.md`: backlog, open questions; items coded letter + number (`T44`), permanent.
 - Records: `journal/YYYY-MM-DD-<topic>` (decisions, rationales, investigations, plans). Not listed here: `ls journal/`.
 
 ## Stack

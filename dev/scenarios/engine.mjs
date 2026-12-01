@@ -87,7 +87,7 @@ poll()</script>`
       h.assert((await h.focused(ctx)) === t0 && (await h.list(ctx)).active === t0, `(a) UI focus stays in the terminal: ${await h.focused(ctx)}`)
       const gb = await page.locator(`.tile[data-id="${g}"] webview`).boundingBox()
       const inGuest = async () => (await h.focused(ctx)) === g && (await h.list(ctx)).active === g
-      // Under load the first click into a fresh guest is sometimes lost (PENDING.md 32): clicked again.
+      // Under load the first click into a fresh guest is sometimes lost (PENDING.md H32): clicked again.
       await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height - 20)
       await h.waitFor(ctx, async () => (await inGuest()) || (await page.mouse.click(gb.x + gb.width / 2, gb.y + gb.height - 20), h.waitFor(ctx, inGuest, 'click', 1000).catch(() => false)), 'control: a real click focuses the guest', 6000)
       const tb = await page.locator(`.tile[data-id="${t0}"] .xterm-screen`).boundingBox()

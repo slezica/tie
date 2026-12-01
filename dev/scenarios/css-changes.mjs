@@ -27,7 +27,7 @@ export default async (ctx, h) => {
   h.assert(/element\.style \(inline\) edits are not included/.test(r.err), 'inline edits note')
   h.assert(!/repaired/.test(r.err), `nothing to repair (${r.err})`)
   h.assert((await text()) === before, 'the command left the sheet as it was')
-  // The sheet decoded as UTF-8 (PENDING 44 fixed: `@charset "UTF-8"` first in style.css, kept first by the build).
+  // The sheet decoded as UTF-8 (fixed: `@charset "UTF-8"` first in style.css, kept first by the build).
   h.assert(before.startsWith('@charset "UTF-8";'), `@charset first in the built sheet (${JSON.stringify(before.slice(0, 40))})`)
   h.assert(before.includes('(× --k in a horizontal bar)') && !before.includes('Ã'), 'non-ASCII read back as written ("×", no mojibake)')
 

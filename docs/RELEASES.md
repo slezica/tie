@@ -89,7 +89,7 @@ Changes since 0.7.0:
 Pending manual testing:
 
 - Verified 2026-11-24 (user): a saved Alt chord runs in a terminal and in a markdown tile; uncaught-error dialog in a visible instance.
-- Non-US keyboard layouts (`PENDING.md` 40).
+- Non-US keyboard layouts (`PENDING.md` I40).
 
 Known, not fixed:
 
