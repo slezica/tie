@@ -19,9 +19,9 @@ File kinds besides markdown (`MARKDOWN.md`): text, image, hex (Tie viewers: the 
 - Highlighting: highlight.js (shared `highlight.ts` subset) by file name: extension as language/alias (`ts`, `py`, `rs`, `json`, `yaml`, `sh`...), a few mapped (`mjs`/`jsx` → javascript, `tsx` → typescript, `h` → c, `toml` → ini, `svg`/`htm` → xml, `Makefile`, `Dockerfile`, `.bashrc`...). Files over 512 KB: plain (cost). Multi-line tokens split per line (spans closed and reopened).
 - Literal: escaped (or highlight.js-escaped) text only. Control characters → Control Pictures (`␛`, `␇`, `␀`...); bidi overrides/isolates (U+202A–202E, U+2066–2069) → `⟨U+202E⟩`; both in red (`.ctl`). CRLF = line end.
 - Live (`live.ts`): changed lines marked, view never moves, edge markers, `n` (as markdown, `MARKDOWN.md` "Live updates").
-- Keys: Shift+↑/↓ third-page scroll (animated), `n`, `cmd+R` reload (page render, scroll kept), `cmd+=` / `cmd+-` / `cmd+0` page zoom. Links: not clickable.
+- Keys: Shift+↑/↓ third-page scroll (animated), `n`, `cmd+R` reload (page render, scroll kept), `cmd+=` / `cmd+-` / `cmd+0` page zoom, `cmd+F` search (`TILES.md` "Find": the lines, not the gutter; a match past the right edge scrolls sideways into view, clear of the sticky gutter). Links: not clickable.
 - Empty file: "(empty file)".
-- Harness: `window.text` (`rev`, `key`, `text`, `lang`, `highlighted`, `lines`, `renders`, `marks()`, `timing {at, ms}`: last doc's arrival (`performance.now()`) and build + place time). Host side (app log): `[content] ready <tile> <kind> N ms` (since `tie:init`), `[<kind>] doc sent <tile> <rev> <size>`.
+- Harness: `window.text` (`rev`, `key`, `text`, `lang`, `highlighted`, `lines`, `renders`, `marks()`, `find`, `timing {at, ms}`: last doc's arrival (`performance.now()`) and build + place time). Host side (app log): `[content] ready <tile> <kind> N ms` (since `tie:init`), `[<kind>] doc sent <tile> <rev> <size>`.
 
 ## Image (`viewers/image.ts`)
 
@@ -66,6 +66,7 @@ The file is the page, static (decision 2026-10-21): its own scripts never run. T
 - Watchdog: a closed port is a navigation if a `load` follows within 5 s, else "Page crashed". Hung: as viewers.
 - Live reload: main watches the root folder (non-recursive `fs.watch`, 150 ms debounce) → `content:changed` → page reloaded (+100 ms), activity mark. Scroll kept across reloads (bootstrap: `sessionStorage`, same path only).
 - Storage: per token origin (localStorage, IndexedDB, sessionStorage, Cache Storage work), in the UI's in-memory session: never on disk, gone at quit (`sec-storage`). A reopened file (or another folder) = a new token: empty.
+- Search (`cmd+F`, `TILES.md` "Find", K4): the bootstrap searches the page's rendered text (`viewers/find.ts`, bundled in): Custom Highlight API in Chromium's find colors (yellow, current orange), its rules in a constructed sheet (`adoptedStyleSheets`): nothing added to the page's DOM. Works on pages with "Scripts blocked": the page's scripts never run either way, the bootstrap always does (nonce). A reload (live, `cmd+R`, another page) is searched again on its `ready`. Scenario `search-html`.
 - Title = the file's path (`~` for home), never the page's `<title>` (content can't label its tile); cwd = the tile's (`DIRECTORIES.md`), never the root. Zoom: `cmd+=` / `cmd+-` / `cmd+0` → bootstrap `tie:zoom` → CSS `zoom` on the root; the tile's factor is sent again on every `ready` (pages, reloads); pill `N%` (click: reset). Harness: `tie list --json` `page {path, root, url, ready, reloads, blocked, zoom, history}`; `h.htmlFrame(ctx, id)` = the page's realm.
 
 ## Scenarios
@@ -75,10 +76,12 @@ The file is the page, static (decision 2026-10-21): its own scripts never run. T
 - `html`: sibling CSS, in-folder / subfolder / other-folder navigation, back/forward, page navigation (meta refresh) followed, other kinds beside, anchors, live reload (page, sibling) with scroll kept, cmd+R, page crash. Web confirm: `sec-html`; storage per open: `sec-storage`.
 - `html-static`: no inline / file / module scripts, no handlers; CSS applies; the "Scripts blocked" tag (not a toggle), none on a script-free page; bootstrap links and strip work; title never from `<title>`.
 - `sec-html`: exfiltration (CSP violation per vector + probes untouched, WebRTC STUN/TURN), confirm paths, gesture, UI/port/other tokens/traversal/`/_tie/`, navigation away and loops, opaque frames can't fetch.
+- `search-viewers` (markdown, text; image / hex: none), `search-html`: the search box (`TILES.md` "Find"); `sec-search`: its guards.
 
 ## Limitations
 
-- Text: no wrapping, no search; 10 MB × one element per line is slow-ish to diff (≈200k lines).
-- Hex: no selection across the virtualized edge; no editing, no search, no jump-to-offset.
+- Text: no wrapping; 10 MB × one element per line is slow-ish to diff (≈200k lines), and to search (the index is rebuilt after each change).
+- Search: matches capped at 10 000 (`N+`).
+- Hex: no selection across the virtualized edge; no editing, no search (`PENDING.md` T49), no jump-to-offset.
 - Image: no zoom steps beyond fit / 100%; animated formats animate (browser default).
 - Html: no per-file persistent storage; no network, no server features (POST, routing); media without range requests (seeking may fail; unverified: `ENGINE.md`); subfolder changes don't reload.

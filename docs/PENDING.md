@@ -20,7 +20,9 @@
 ## Tiles
 
 - **T10**: Markdown: scroll lost on back/forward to a file under another root (the frame reloads with a new token → top; same root: kept). A viewer reload already restores the last reported scroll (`scrolled`). Left: a per-path scroll map in the host (`fileview.ts`).
-- **T11**: Markdown: outline, search (`MARKDOWN.md`: none by design so far).
+- **T11**: Markdown: outline (`MARKDOWN.md`: none by design so far). Search: done 2026-12-01 (`TILES.md` "Find").
+- **T49**: Hex search (journal 2026-12-01-tile-search K5): `cmd+F` does nothing in hex tiles today. Needs its own design: bytes vs ASCII (hex pairs, text), matches across rows, the virtualized view (highlights for rows not in the DOM, scroll to an offset).
+- **T50**: Search: the selection as the query (journal 2026-12-01-tile-search U8): `cmd+F` with a selection in the tile ignores it today. Terminal: xterm's selection; frames: would need the selection's text from the frame (a new verb: content text into the UI realm, bounded, as text only).
 - **T44**: xterm 6.1 upgrade: `fixWidthCache` would throw there (width cache moved to `OffscreenCanvas.measureText`): remove it with the upgrade (`TERMINALS.md` "Size"). Rows' `overflow-y: visible` in 6.1 needs nothing: Tie's row clip wins (`terminal-glyphs`). Its width cache sees the block face (measured): advances unchanged.
 - **T45**: Block font, untested: the macOS font smoothing setting (only the CSS switch, `antialiased`); a real DPR change between two displays (`watchDpr` regenerates; the harness's CDP override doesn't flip the `resolution` media query: `ENGINE.md` "Harness"; 1x checked at launch by `terminal-glyphs-1x`).
 - **T47**: Block font shades `░▒▓`: done 2026-11-29 as a second, color face (flat tones, `TERMINALS.md` "Block font" Shades; record "Shades"). Remains: a screen full of shades repaints ~2–3× slower than stock glyphs (path-drawn color glyphs); if it bites, a setting for stock shades, or revisit when Skia caches path-drawn color glyphs. Real window (GPU raster) checked only offscreen; with CPU raster the self-check falls back to stock shades.
@@ -51,7 +53,7 @@
 - **B25**: Favicon as the tile icon (needs a fetch on the browser partition, never the shell's).
 - **B26**: Search from the location bar (today: http(s) and bare hosts only).
 - **B27**: `mailto:` and other OS handlers (today refused): confirm → system handler?
-- **B28**: Find in page, devtools for a guest.
+- **B28**: Devtools for a guest. (Find in page: done 2026-12-01, `BROWSER.md` "Find".)
 - **B29**: Hung page: today error + renderer killed (same-site guests too). Option: "wait / close" like Chrome.
 - **B30**: Per-tile profiles / private mode (one shared `persist:browser` today).
 

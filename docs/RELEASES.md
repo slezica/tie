@@ -7,6 +7,7 @@ Notes per release: what changed for the user, and what still needs a manual chec
 - Terminals: block, box-drawing, powerline, legacy-computing (sextants, eighths) and Braille characters fill the cell: QR codes, bars and fields without gaps between rows, table lines that join (light, heavy, double, rounded), powerline segments the height of the row, Braille plots evenly spaced. Tie draws them with a font it generates for the current font, size, line height and display (`TERMINALS.md` "Block font"). If that font can't be used, terminals keep the stock glyphs and the log says why (`[font]`).
 - Shade characters `░▒▓`: even 25 / 50 / 75 % tones of the text colour, the full cell like the blocks beside them (no row gaps, no dither pattern, no lines between cells), from a small second generated font with color glyphs (`TERMINALS.md` "Block font" Shades). If it can't be used, shades keep the font's own glyphs and the log says why (`[font]`).
 - Dev: `tie-dev glyphs`: glyph sheet printed in the terminal; `--png`: stock glyphs vs the block font, one image per group; shades: zoom crops and a tone / evenness report.
+- Search in tiles: `cmd+F` (rebindable: "Find in tile") opens a search box on the active tile: matches highlighted, a `3/17` counter, Enter / Shift+Enter next / previous (wrapping), Esc closes and clears the highlights. Smart case (an upper-case letter makes it case-sensitive). Terminals (scrollback included), markdown, text, html pages (also with "Scripts blocked"), browser tiles (Chromium's find). A match off screen comes to a third of the view (two thirds going back); one already visible doesn't move the view. Output, file changes, reloads and navigations while the box is open search again. Reopening shows the last query, selected. Not in image and hex tiles (`TILES.md` "Find").
 
 Manual testing:
 
@@ -17,6 +18,7 @@ Manual testing:
 - Dim (`ESC[2m`) blocks: stripes at cell edges (known, as with stock fonts).
 - Shades in a real window (GPU raster): fields of `░▒▓`, `███▓▒░`, a progress bar, btop's tty graph mode; no lines between cells at 2x and 1x. Also `tie state` `blockFont.shades` is `ready`.
 - Shades with many distinct truecolor colours (e.g. `lolcat` over shades, image-to-text with shades): first display of each new colour is slower (`TERMINALS.md` known limits); check it stays acceptable.
+- Search: in a visible window, with real keys: the box's look in light and dark themes (terminal decoration colors, the viewers' yellow, html pages' Chromium colors); a busy terminal (`top`, a build log) with the box open (re-search every output burst: counter steady, typing in the box not slowed); a large text file (10 MB) typing in the box; Esc in vim / less with the box open stays the program's.
 
 ## 0.10.0 (2026-11-25)
 

@@ -9,7 +9,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 - `docs/SHELF.md`: the shelf (concept + strip), reveal/pin, selection, group drag, activity.
 - `docs/TABS.md`: spaces, `withSpace`, switching, tab list, overflow, drops onto tabs.
 - `docs/INPUT.md`: mouse, drops, drags, keys, file picker, menu, dialogs, closing, OS drops.
-- `docs/TILES.md`: tile host, nav bar, kind registry, policy table, file view, frame host, requests, links out, `tie-content` protocol, viewers.
+- `docs/TILES.md`: tile host, find (search box), nav bar, kind registry, policy table, file view, frame host, requests, links out, `tie-content` protocol, viewers.
 - `docs/TERMINALS.md`: create, cwd, spawn, paste, links, size, block font, keys, exit, errors, busy, close.
 - `docs/DIRECTORIES.md`: tile `cwd` vs frame `root` (root rule, `/` dialog), inheritance (`contextOf`), pathway table, titles.
 - `docs/MARKDOWN.md`: markdown kind (read-only): viewer pipeline, diagrams, links, live updates, history, watching, opening.
@@ -33,7 +33,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 ## Stack
 
 - Electron 45 (pinned), electron-vite 5, Vite 7, TypeScript 5.9.
-- xterm.js 6 + fit addon; node-pty 1.1 (rebuilt for Electron on install; patched by `patch-package` first: `patches/node-pty+1.1.0.patch`, shells spawned TCC-disclaimed, `TERMINALS.md` "Spawn").
+- xterm.js 6 + fit addon + search addon (`@xterm/addon-search` 0.16.0, pinned: search box); node-pty 1.1 (rebuilt for Electron on install; patched by `patch-package` first: `patches/node-pty+1.1.0.patch`, shells spawned TCC-disclaimed, `TERMINALS.md` "Spawn").
 - `native/peer` (`tie-peer`, N-API via node-addon-api, rebuilt for Electron on install): socket peer pid/uid, parent pid, child pids (busy terminals), process names (`tie replace` errors). Main only.
 - Markdown viewer (bundled into its IIFE): markdown-it 15 (+ footnote, deflist, emoji plugins), DOMPurify 3, highlight.js 11 (core + common languages). Diagrams: `@mermaid-js/tiny` 12.2.0 (pinned; separate asset, loaded on demand). Live updates: morphdom 2.7.8 (keyed DOM diff).
 - `ignore` 7 (main: gitignore matching for picker walks).
@@ -55,6 +55,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `content.ts`: content URL / token / path checks, viewer files, nav rule `navAllowed` (viewer-exact, within-root), `routeContent`, `documentUrl`, `bootstrapAt`, `htmlCharset` (main).
   - `roots.ts`: frame roots: `rootFor(cwd, path, current?, explicit?)` (current while it holds the file, else cwd when it does, else the folder), `contains`, `dirOf`, `withinRoot` (renderer).
   - `requests.ts`: frame → host request verbs: `parseRequest`, `needsGesture` (renderer).
+  - `find.ts`: search rules: `caseSensitive` (smart case), `cleanQuery`, `findAll`, `pickMatch` (`FindDir`: first / next / prev / refresh), `findScroll` (D1: stay if visible, 1/3 forward, 2/3 back), `findCounter`, `FIND_LIMIT` (renderer, viewers, html bootstrap).
   - `watchdog.ts`: content frame watchdog timing (ping, hang, render grace, sleep gaps) (renderer).
   - `guest.ts`: browser rules: `BROWSER_PARTITION`, `guestNavAllowed`, `locationUrl` (location bar), `popupUrl`, `downloadName` / `uniqueName`, `pageTitle` (main + renderer).
   - `log.ts`: log line format: `untrusted(v)` → `<untrusted>…</untrusted>`, `escapeUntrusted`, `BIDI`, `plainLog` (main + renderer).
@@ -89,16 +90,17 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `update.ts`: `applyStaged`: staged update swap at launch, packaged only (`PACKAGING.md` "Install while running").
 - `src/preload/index.ts`: `window.tie` bridge (`TieApi`).
 - `src/viewers/`: content viewers (`<kind>.html` + `.ts`, IIFE) → `out/viewers/`.
-  - Shared: `runtime.ts` (`startViewer`: handshake, theme, zoom, links, keys, guards; `style()`; harness `window.viewer`), `live.ts` (`createLive`: keyed diff, anchoring), `marks.ts` (change marks, edge markers, `n`), `highlight.ts` (highlight.js subset).
+  - Shared: `runtime.ts` (`startViewer`: handshake, theme, zoom, links, keys, find, guards; `style()`; `contentChanged`; harness `window.viewer`), `live.ts` (`createLive`: keyed diff, anchoring), `marks.ts` (change marks, edge markers, `n`), `highlight.ts` (highlight.js subset), `find.ts` (`createFind`: search in the rendered text, Custom Highlight API; also in the html bootstrap).
   - Kinds: `markdown` (pipeline; `mermaid.ts`: diagrams, lazy library), `text` (lines, gutter, literal), `image` (fit / actual), `hex` (virtualized rows), `probe` (dev, own minimal handshake).
-  - `html-bootstrap.ts`: inlined by main into html documents (handshake, pong, zoom, link / `window.open` requests, scroll keep). `markdown-it-plugins.d.ts`: plugin types.
+  - `html-bootstrap.ts`: inlined by main into html documents (handshake, pong, zoom, find, link / `window.open` requests, scroll keep). `markdown-it-plugins.d.ts`: plugin types.
 - `src/renderer/`:
   - `index.html`: static layers. `style.css`: tokens, spacing vars, all styles.
   - `state.ts`: `S`, `Space`, `Tile`, geometry (`readGeometry`: insets `TOP` `BOTTOM` `LEFT` `RIGHT`; `boardRect`, `layoutOpts`, `shelfRect`, `revealSize`), `withSpace`, `location`, `spaceOf`, `debug()`.
   - `ops.ts`: all mutations: place / swap / close / move, focus (`activate`, `refocus`), collapse / zoom / pin, shelf selection + group ops (`toggleSelected`, `placeGroup`, `floatGroup`, `shelveGroup`, `unshelveGroup`, `moveGroupToSpace`), `replaceTile` (`tie replace`), `displaceTile`, tile cwd (`contextOf`, `cwdOf`, `setCwd`). `render.ts`: `render()`: state → DOM.
   - `tile.ts`: tile host: `createTile`, `mountTile`, title bar, `Host` for kinds, `showError`, `displayTitle` / `displayIcon`.
+  - `find.ts`: search box per tile (`openFind`: action `find`; `closeFind`, `findFound` ← `Host.found`, `findInfo`: `tie state` find; `TILES.md` "Find").
   - `nav.ts`: `Nav` capability, nav bar (back / forward / reload / location), `navAction`, `focusLocation`.
-  - `kinds/`: `index.ts` (`Surface`, `Host`, `Pill`, `KindSpec` registry: `kindSpec`, `needsFile`; `TEMPLATES`; file kinds: one `fileKind` line each), `terminal.ts` (xterm, pty wiring, links → strip + confirm, drop text, xterm 6.0 fixes `fixWidthCache`, `fixLinkCache`), `html.ts` (static html page: routing, history, live reload, "Scripts blocked" pill), `probe.ts` (dev harness kind; root `--root`, else its cwd).
+  - `kinds/`: `index.ts` (`Surface`, `Host`, `Pill`, `Find`, `KindSpec` registry: `kindSpec`, `needsFile`; `TEMPLATES`; file kinds: one `fileKind(kind, glyph, {zoom?, find?})` line each), `terminal.ts` (xterm, pty wiring, links → strip + confirm, drop text, xterm 6.0 fixes `fixWidthCache`, `fixLinkCache`), `html.ts` (static html page: routing, history, live reload, "Scripts blocked" pill), `probe.ts` (dev harness kind; root `--root`, else its cwd).
   - `fileview.ts`: `fileView`: file view for file kinds (doc, history, nav, folders, links, theme message); `reloadViewers` (hot mode).
   - `frame.ts`: `frameSurface`: frame host for content kinds (sandboxed iframe, port, requests, gesture rule, flood cap, focus, watchdog, `post`, `setRoot`).
   - `guest.ts`: browser kind (`browserKind`: `<webview>`, title, editable location, zoom, crash / hang → error, beforeunload Leave / Stay; `initGuests`).
@@ -129,7 +131,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `lib.mjs`: `launch` (fresh instance; `restart` option: same instance, files kept), `themeIds` / `defaultTheme` (from the sources), `uiStatePath`, `connectPage` (CDP), `tie` / `tieAt` / `tieRaw`, `rpc` (socket), `quitInstance`, `leftovers` (per-instance pty leak check), `screenLocked` (`ioreg`).
   - `helpers.mjs`: scenario helpers (`h`; table in `HARNESS.md`), check counter `checkCount`.
   - `drive.mjs`: scenario runner (`checks=N`, fails at 0; leak check; `ctx.restart()`: same instance again; `ctx.detach()` / `attach()`: Playwright off / on, hidden-window scenarios). `e2e.mjs`: `test --e2e` (parallel, selection, leak total, `--strict-leaks`; skips: `skip` lines, `--strict-skips`; `--slow`: `TIE_SLOW`).
-  - `scenarios/*.mjs`: e2e, named by feature, one glob each: `layout-*`, `keys*`, `tabs*`, `shelf*`, `templates`, `viewer-*`, `content-*`, `markdown*`, `html*`, `browser*`, `cwd-*`, `terminal*`, `cli*`, `settings*`, `picker*`, `sec-*`; plus `close-busy`, `css-changes` (`tie-dev css-changes`), `engine` (engine assumption probes, `ENGINE.md`), `lifecycle`, `menu`, `ping`, `quit`.
+  - `scenarios/*.mjs`: e2e, named by feature, one glob each: `layout-*`, `keys*`, `tabs*`, `shelf*`, `templates`, `viewer-*`, `content-*`, `markdown*`, `html*`, `browser*`, `cwd-*`, `terminal*`, `cli*`, `settings*`, `picker*`, `search-*`, `sec-*`; plus `close-busy`, `css-changes` (`tie-dev css-changes`), `engine` (engine assumption probes, `ENGINE.md`), `lifecycle`, `menu`, `ping`, `quit`.
   - `glyphs.mjs`: `tie-dev glyphs` (glyph sheet: printed, or `--png`: per group, stock vs block font; shades: zoom crops + tone report). `samples/glyphs.mjs`: the sheet (`node dev/samples/glyphs.mjs [group]`, `shades()` fields). `tone.mjs`: `shadeTone` (a shade field's tone, evenness, extents from a screenshot; `glyphs`, `terminal-glyphs`).
   - `viewers.mjs` (+ `viewers.d.mts`): viewer build, `--watch` for hot mode. `mdpage.mjs`: standalone markdown page. `themeshot.mjs`: `tie-dev themeshot` (theme screenshots). `samples/`: viewer fixtures (`markdown.md`; `theme.md`, `theme.py`, `theme-terminal.sh`: themeshot screen).
   - `frames.mjs`, `layout.mjs`, `screenshot.mjs`: `tie-dev frames | layout | screenshot`. `css-changes.mjs`: `tie-dev css-changes` (devtools CSS edits → diff vs `style.css`). `ptydump.sh`: pty wedge snapshot.
@@ -157,12 +159,12 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `exit` (code or null), `error` (start error).
   - `activity` (unseen output, shelved), `pinged` (`tie ping`).
   - `el`, `body`, `surface`.
-- `Surface` (kind side, `kinds/index.ts`): `mount`, `resize`, `dispose`, `focus`, `title`, `icon` (→ `Glyph` key); optional `tip` (title tooltip), `cwdNow` (fresh cwd read: terminal), `paste`, `drop`, `appearance`, `info`, `busy` (→ `{what}` or null: terminals, `TERMINALS.md`), `unload` (→ may close: browser beforeunload), `nav` (`{state() → {location, back, forward, editable}, back, forward, reload, go?}`), `zoom` (`dir` 1 / -1 / 0: html, browser, markdown, text; `@core/zoom` steps), `pills` (`{label, title, on, toggle?, color?, gravity?}[]`: title-bar states, html "Scripts blocked", file kinds "Missing").
+- `Surface` (kind side, `kinds/index.ts`): `mount`, `resize`, `dispose`, `focus`, `title`, `icon` (→ `Glyph` key); optional `tip` (title tooltip), `cwdNow` (fresh cwd read: terminal), `paste`, `drop`, `appearance`, `info`, `busy` (→ `{what}` or null: terminals, `TERMINALS.md`), `unload` (→ may close: browser beforeunload), `nav` (`{state() → {location, back, forward, editable}, back, forward, reload, go?}`), `zoom` (`dir` 1 / -1 / 0: html, browser, markdown, text; `@core/zoom` steps), `find` (`{search(query, dir), clear(), state?()}`: terminal, markdown, text, html, browser; results via `Host.found`; `TILES.md` "Find"), `pills` (`{label, title, on, toggle?, color?, gravity?}[]`: title-bar states, html "Scripts blocked", file kinds "Missing").
 - `Icon` (`icons.ts`): `{glyph: Glyph}` (built-in SVG, `GLYPH` key) | `{text}` (custom icon, escaped). `displayIcon(t)` → `Icon`; `iconHtml(icon)` renders it (title bar, shelf, tabs, ghost).
 - `KindSpec`: `kind`, `factory`, `opens` (`'bare'|'file'|'url'`). Shelf templates: `TEMPLATES` (`{id: 'terminal'|'file'|'browser', label, icon: Glyph}`). `OpenOpts`: `title`, `icon`, `cwd` (absent: context tile's), `root` (`--root`: file kinds, dev probe), `cmd`, `path`, `url`, `hash`, `id` (dev: `tie add --id`).
 - `ContentPolicy` (`core/policy.ts`, per content kind): `page` (`viewer`|`document`), `sandbox`, `styles` (`nonce`|`inline`), `nav` (`viewer-exact`|`within-root`), `assets`, `payload` (`text`|`bytes`|`none`), `maxBytes`, `bootstrap`, `dev`.
-- `Host` (given to a kind): `id`, `body`, `alive`, `changed`, `cwd` / `setCwd` (tile cwd), `activity`, `exit`, `error`, `close`, `hint` (link strip text, bottom-left).
-- Terminal state (kind-private, `TERMINALS.md`): `term`, `fit`, `pty` (= pid), `ptySize`, `oscTitle`, `proc`, `cmd` (cwd: the tile's).
+- `Host` (given to a kind): `id`, `body`, `alive`, `changed`, `cwd` / `setCwd` (tile cwd), `activity`, `exit`, `error`, `close`, `hint` (link strip text, bottom-left), `found` (search results `{current, total, limit?}` → the box's counter).
+- Terminal state (kind-private, `TERMINALS.md`): `term`, `fit`, `pty` (= pid), `ptySize`, `oscTitle`, `proc`, `cmd` (cwd: the tile's), `search` (addon), `query`, `match`.
 - Browser state (private, `guest.ts`): `wv` (the `<webview>`), `url`, `title`, `loading`, `ready` (dom-ready), `gid` (guest webContents id). Rules: `core/guest.ts`. Main: `guests` (live guest webContents).
 - File view state (private, `fileview.ts`): `doc {id, path, rev, text?, bytes?, missing}` (payload per policy), `history {list, index}`, `root` (frame root, `DIRECTORIES.md` 5). Main: `docs` (id → path, watcher).
 
@@ -188,7 +190,8 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 - Uncaught exceptions / rejections in main: logged `[error]` (always on) with the stack; dialog except in background instances. The scenario runner fails any run whose `app.log` has an `[error]` line: read it there, never wait for a dialog.
 - Browser tiles: only via `browserKind` + main `attachGuest`/`guardGuest`; URL rules only in `core/guest.ts`.
 - Content kinds: only via `frameSurface` (`TILES.md`); what may differ per kind only in `core/policy.ts`; new frame verbs in `core/requests.ts` (`gesture` for anything acting for the user). Viewer colors from the host's theme message, set via CSSOM.
-- New content kind = policy row + `KindSpec` + viewer pipeline (on `runtime.ts`); file kinds: + `FILE_KINDS` / extensions (`core/kinds.ts`) + `fileKind(kind, glyph, zoom?)` in `kinds/index.ts`.
+- New content kind = policy row + `KindSpec` + viewer pipeline (on `runtime.ts`); file kinds: + `FILE_KINDS` / extensions (`core/kinds.ts`) + `fileKind(kind, glyph, {zoom?, find?})` in `kinds/index.ts`.
+- Search: a kind offers `Surface.find` (frames: `FrameSpec.find` + the viewer's `find` spec; rules only in `@core/find`); the host's box (`renderer/find.ts`) drives it; results back are numbers only (`Host.found`; frames: the `found` verb, latest search id); the query goes to that tile only. While a query is set, the kind re-runs it on content changes (`refresh`, no scroll).
 - Files: main decides (`fileViewer`, reads, writes); the renderer only names paths.
 - Security (`SECURITY.md`): IPC via `ipc.on|handle`; URLs out via `renderer/external.ts` → main `openExternal`; text into terminals via `pasteInto`; content never in the UI realm; socket callers by kernel lineage (`@core/callers`), never `TIE_TILE`; every guard has a `sec-*` scenario; security code gets a `// SECURITY:` comment.
 - Logs: `debug(tag, ...)` (renderer), `log(tag, ...)` (main), enabled by `TIE_DEBUG`; `security`, `update`, `error` and `font` (block font failed) always on. Any logged value that isn't Tie's own text (URL, href, path, name, request body, socket params): wrap with `untrusted(v)` (`@core/log`) → `<untrusted>…</untrusted>`, escaped.

@@ -22,6 +22,7 @@ A new content kind needs: a policy row (`core/policy.ts`), a `KindSpec` (`kinds/
 | `exit(code)` | content ended: `✓` / `✗ N` |
 | `error(msg)` | `showError`: message replaces the content |
 | `close()` | close the tile |
+| `found({current, total, limit?})` | results of the kind's search (`Surface.find`) → the search box's counter ("Find") |
 
 | `Surface` (from the kind) | Used by |
 |---|---|
@@ -36,6 +37,31 @@ A new content kind needs: a policy row (`core/policy.ts`), a `KindSpec` (`kinds/
 | `busy?()`, `unload?()` | `close.ts`: busy terminals ask (`TERMINALS.md` "Busy"); browser beforeunload (`BROWSER.md`) |
 | `nav?` | navigation (`Nav`, below): nav bar, `cmd+[` / `cmd+]` / `cmd+R` / `cmd+L` |
 | `zoom?(dir)` | page zoom (html, browser; file kinds with `zoom` in their `FileKindSpec`: markdown, text): `cmd+=` / `cmd+-` / `cmd+0` → `1` / `-1` / `0`; steps `@core/zoom`; shown as a pill |
+| `find?` | search (`Find`: `search(query, dir)`, `clear()`, `state?()`): the tile's search box, `cmd+F` ("Find") |
+
+## Find (`renderer/find.ts`, `@core/find`)
+
+Search in a tile: `cmd+F` (action `find`, rebindable) opens a box on the active tile; matches highlighted where the kind allows; Enter cycles. Record: `journal/2026-12-01-tile-search.md` (codes U*, D1*, K*, A*).
+
+- Box (UI realm, owned by the host, one per tile, created on first use): `.find` over the body's top-right (input, counter `3/17`, previous / next / close buttons; buttons never take focus). Hidden while collapsed; closed when the tile fails (`showError`).
+- Keys in the box: Enter = next, Shift+Enter = previous (both wrap around; no `cmd+G`); Esc dismisses (only while the box has focus: Esc in the content stays the content's, terminal programs keep it); `cmd+F` selects the query (main passes it: a text field holds the keys, `INPUT.md`). Typing searches as you type.
+- `cmd+F`: closed → opens with the last query of that tile, fully selected (typing replaces, Enter repeats), searched again; open with the focus in the content → the box again, query selected. Kinds without `find` (image, hex, probe), failed or collapsed tiles: nothing. A selection in the tile is ignored (not the query; `PENDING.md` T50).
+- Dismiss (Esc, ×): `Surface.find.clear()` (highlights gone), the query kept for the next open, keys back to the tile (`refocus()`).
+- Counter: `current/total` from `Host.found`; `0/N` without a current match; `0/0` (red) for none; a capped count reads `N+` (`FIND_LIMIT` 10 000; terminal 1000). Results arriving after a dismiss are ignored.
+- Rules (`@core/find`, unit-tested): smart case (an upper-case letter = case-sensitive, as the picker: `caseSensitive`), one-line query capped at 1000 chars (`cleanQuery`), `findAll`, the current match (`pickMatch`), the scroll rule (`findScroll`), `findCounter`. Directions (`FindDir`): `first` (typing, reopening: the first match at or after the anchor, the current match or else the view's top; none after it: the closest before), `next` / `prev` (wrap), `refresh` (the content changed: recount, keep the current match, never scroll).
+- Scroll (D1): a match already fully visible: the view stays; else its top goes to 1/3 of the view going forward (context before it), 2/3 going back, clamped to the scroll range. Text viewer: sideways too when the match is past an edge (clear of the gutter). Browser: Chromium decides (D1c).
+- Content changes while open (U5): searched again (`refresh`), counter updated, no scroll: terminal output (the addon, 200 ms after output), viewer live updates (`live.ts` → `runtime.ts` `contentChanged`), a new document in a frame (its `ready`), a browser page loaded (`did-finish-load`).
+
+| Kind | Searches | Highlights |
+|---|---|---|
+| terminal | `@xterm/addon-search` 0.16.0 (scrollback, wrapped lines, wide chars; `TERMINALS.md` "Search") | decorations (theme yellow mixes) |
+| markdown, text | the viewer (`viewers/find.ts` on `runtime.ts`): rendered text, visible elements, blocks never joined | CSS Custom Highlight API, theme yellow (`--a3`) |
+| html | the bootstrap (same module; works with "Scripts blocked": `VIEWERS.md` "Html") | same API, Chromium's find colors (constructed sheet, no DOM change) |
+| browser | Chromium's find in page (`findInPage`, `found-in-page`; `BROWSER.md` "Find") | Chromium's |
+| image, hex, probe | — (hex: `PENDING.md` T49) | |
+
+- Frames: `FrameSpec.find`; the host posts `{type: 'tie:find', id, query, dir}` / `{type: 'tie:find-clear'}` over the tile's port (the query reaches that frame only); the frame answers `found {id, current, total}` (numbers only; the latest `id` only, else ignored). A new document gets the query again on `ready` (`refresh`).
+- Harness: `tie state` `find` (dev builds; holds the queries): per tile `{open, query, focused, counter, result, kind}` (`kind`: terminal viewport / match / highlight count; frames and guests their request id); viewers `window.viewer.find` (`query`, `current`, `total`, `scrolls`); `CSS.highlights` in a frame (`h.findView`).
 
 ## Navigation (`renderer/nav.ts`)
 
@@ -69,7 +95,7 @@ A new content kind needs: a policy row (`core/policy.ts`), a `KindSpec` (`kinds/
 | `browser` | `<webview>` guest, browser partition | remote web (`guest.ts`; `BROWSER.md`): no frame host, no requests, no channel to the UI |
 | `probe` | content frame | dev builds only (registered at boot if `info.dev`); harness kind for escape tests |
 
-- File kinds register in one line each (`fileKind(kind, glyph, zoom?)` in `kinds/index.ts`: file view).
+- File kinds register in one line each (`fileKind(kind, glyph, {zoom?, find?})` in `kinds/index.ts`: file view).
 - `tie add <kind>` accepts registered kinds; `'file'` kinds only with a path (`tie add <path>`, drops, file template + picker).
 - Files → kinds: `VIEWERS.md` "Which kind shows a file" (`core/kinds.ts`: extension, else content; `canOpenAs`).
 
@@ -108,7 +134,7 @@ The one reviewable security table for content kinds. Every frame-hosted kind has
 
 ## File view (`renderer/fileview.ts`)
 
-`fileView(host, opts, {kind, icon, zoom?})` → `Surface` (`zoom`: the page zoom keys; markdown and text, not fitted / virtualized viewers). A file kind is this plus its viewer (one line in `kinds/index.ts`).
+`fileView(host, opts, {kind, icon, zoom?, find?})` → `Surface` (`zoom`: the page zoom keys; `find`: the search box; markdown and text, not fitted / virtualized viewers). A file kind is this plus its viewer (one line in `kinds/index.ts`).
 
 - Doc: `tie.doc.open(path, kind)` (main checks the file may be shown as the tile's kind, reads, watches; payload + cap from the policy row) → `{id, kind, rev, text?, bytes?}`; changes pushed (`doc:changed`) → viewer `{type: 'doc', key, rev, src, scroll, hash, y?, text | bytes}` + shelf activity; missing → last render frozen + "Missing" pill (until the file comes back); close on dispose.
 - Payload (policy): `text` → `text`; `bytes` → a copy of the bytes, its buffer transferred over the port (`post(msg, transfer)`); `none` → nothing: the viewer loads `src` (the file's URL path on the frame's token: its path within the root, `withinRoot`) itself (image).
@@ -167,6 +193,7 @@ The one reviewable security table for content kinds. Every frame-hosted kind has
 | `scrolled` | `y` (int ≥ 0; throttled 200 ms, `runtime.ts`) | file views: remembered (`lastY`), sent back in the doc message (`y`) after a viewer reload (dev hot reload, `HARNESS.md` "Hot") |
 | `blocked` | `n` (int ≥ 0, ≤ 1e6) | html: scripts the document CSP refused (title-bar tag) |
 | `followLink` | `href` (string, ≤ 4096), `newTile` (bool); gesture | file views: `classifyLink` → browser (confirm) / this tile / new tile ("File view"); html: same, other kinds beside (`VIEWERS.md`) |
+| `found` | `id` (int ≥ 0), `current`, `total` (ints ≤ `FIND_LIMIT`, `current ≤ total`) | frames with `find` (markdown, text, html): the search box's counter, latest search only ("Find"); others: unhandled |
 
 - `parseRequest`: plain objects only (prototype `Object.prototype`), own keys, exact key set per verb. Returns a fresh object.
 - New verb: type + validator in `VERBS`, unit test, kind handler, main re-validation if it reaches main.
@@ -205,10 +232,11 @@ The one reviewable security table for content kinds. Every frame-hosted kind has
 
 | Module | Does |
 |---|---|
-| `runtime.ts` | `startViewer(spec, extra)`: handshake (`tie:init` from `parent`, one port), `pong`, theme vars (CSSOM) → `onTheme`, `scroll` → anchor, `tie:zoom` → CSS `zoom` on the root, other messages → `onMessage`; `scrolled` reports (throttled 200 ms); link clicks: always `preventDefault`, with `links` → anchors scroll, rest `followLink` (click handler only), pointer over a link → `hover`; `Shift+↑/↓` third-page scroll; plain `keys`; auxclick / drop guards; `style(css)` (nonce'd `<style>`); base CSS (colors, selection, focus). Harness: `window.viewer` = `window[name]` |
+| `runtime.ts` | `startViewer(spec, extra)`: handshake (`tie:init` from `parent`, one port), `pong`, theme vars (CSSOM) → `onTheme`, `scroll` → anchor, `tie:zoom` → CSS `zoom` on the root, `tie:find` / `tie:find-clear` → `find.ts` (spec `find`: root, left inset), other messages → `onMessage`; `scrolled` reports (throttled 200 ms); link clicks: always `preventDefault`, with `links` → anchors scroll, rest `followLink` (click handler only), pointer over a link → `hover`; `Shift+↑/↓` third-page scroll; plain `keys`; auxclick / drop guards; `style(css)` (nonce'd `<style>`); base CSS (colors, selection, focus). Harness: `window.viewer` = `window[name]` |
 | `live.ts` | `createLive(root, {blockHash, volatile})`: `key(next)` (data-k = hash + occurrence), `place(next, page\|live\|quiet)` (morphdom keyed diff, manual anchoring, marks), `renders`, `next` (`n`), `hash` |
 | `marks.ts` | change marks, edge markers, `n` walk (own CSS) |
 | `highlight.ts` | highlight.js core + common languages; `highlight(code, lang)`; token colors (own CSS) |
+| `find.ts` | `createFind({root, report, insetLeft?})`: search in the rendered text (Custom Highlight API), D1 scroll, `refresh`; `highlightCss`. Also bundled into the html bootstrap ("Find") |
 
 - `probe`: own minimal handshake (no runtime: the attacker's seat). `window.probe = {port, received, inits}`. Scenarios run code in it (`h.contentFrame`).
 - `markdown` (runtime + live + highlight): markdown-it + DOMPurify; Mermaid on demand (`mermaid.ts` + asset `markdown-mermaid.js`, copied from `@mermaid-js/tiny`); `window.markdown` for the harness (`MARKDOWN.md`).

@@ -44,6 +44,15 @@ Browser tiles show the remote web: a `<webview>` guest in the tile's body. A reg
 - Zoom: `cmd+=` / `cmd+-` / `cmd+0` (from the UI or the guest: main's `watchKeys`) → `setZoomFactor` (`@core/zoom` steps); re-applied on every `did-navigate` (Chromium keeps zoom per host; the tile keeps its own); pill `N%` (click: reset).
 - `tie list --json`: `web {url, title, loading, ready, guest (webContents id), zoom, back, forward}`.
 
+## Find
+
+The search box (`TILES.md` "Find", K3): Chromium's find in page on the guest (`<webview>` `findInPage` / `stopFindInPage`; renderer `guest.ts`).
+
+- Typing, reopening: a new session (`findNext: true`); Enter / Shift+Enter: follow-ups (`forward`). Smart case → `matchCase`. Chromium's highlight colors and scroll (D1c).
+- Counter: the `found-in-page` result of the latest request (`activeMatchOrdinal`, `matches`: numbers only).
+- A new page (`did-finish-load`) while the box is open: `stopFindInPage`, then a new session (U5); with the same text Chromium would otherwise go on from its last match. In-page changes (scripts) aren't followed.
+- Dismiss: `stopFindInPage('clearSelection')`: highlights gone, no selection left (the page sees no trace of the query: keys go to the UI's box, never the guest; scenario `search-browser`).
+
 ## Leaving a page (beforeunload)
 
 - A page may hold its unload (`beforeunload` handler; Chromium: only after a user activation). Tie asks: `.dialog.leave-page` "Leave page?" "Unsaved changes may be lost.", Leave / Stay (Enter leaves, Esc stays). Only the user's Leave lets the page go.
@@ -64,11 +73,12 @@ Browser tiles show the remote web: a `<webview>` guest in the tile's body. A reg
 
 - `browser`: open, title, link strip (hovered link's real target), real-click link + activation, back/forward (UI keys, guest keys), reload, plain keys / Esc reach the page, cmd+D from the guest, location bar (cmd+L, typed URL, Enter through main, refused input), pointer shield, tab switch / shelve keep the page, template, `tie add browser [url]`, CLI errors.
 - `sec-browser-nav` (realm, partition, user agent, navigation, redirects, subframes, UI loads, attach, bad src, content frames), `sec-browser-popups` (popups, downloads, Save arming), `sec-browser-session` (permissions, proxy, crash): `SECURITY.md` rows.
+- `search-browser`: find in page (counter, wrap, smart case, the page sees no key or selection, re-run after navigation, Esc).
 - `browser-unload`: beforeunload on close (Stay keeps the same page, Leave closes), reload (Stay / Leave), the page's own link (armed, next try passes), tab close, quit (Stay aborts, Leave quits); shift+click on the × (no question); one prompt at a time (a prompt while a dialog is open: dropped); a hung handler (3 s) doesn't keep the tile open.
 
 ## Limitations
 
-- No favicon, no search, no find-in-page, no devtools for guests, no `mailto:` (refused).
+- No favicon, no location-bar search, no devtools for guests, no `mailto:` (refused). Find in page: "Find".
 - No pinch zoom (Electron 44): `setVisualZoomLevelLimits` on a guest does nothing (visual zoom belongs to the outermost page; a `<webview>` guest is an inner frame tree), and the guest's `input-event` carries no gesture events. Would need the guest as a top-level `WebContentsView`.
 - Popups that need a window (OAuth flows) go to the system browser (`PENDING.md`).
 - One shared partition: no per-tile profiles, no private mode.

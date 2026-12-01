@@ -6,7 +6,7 @@ Live, read-only view of a `.md` / `.markdown` file. A file kind (`TILES.md` "Fil
 
 | Part | Where | Does |
 |---|---|---|
-| Kind | `renderer/kinds/index.ts` | `fileKind('markdown', 'markdown', true)`: file view + viewer name + icon + zoom keys (one line) |
+| Kind | `renderer/kinds/index.ts` | `fileKind('markdown', 'markdown', {zoom: true, find: true})`: file view + viewer name + icon + zoom keys + search (one line) |
 | File view | `renderer/fileview.ts` | doc + frame per tile; links, history, nav, theme (`TILES.md`) |
 | Viewer | `src/viewers/markdown.html\|ts`, `mermaid.ts` | pipeline: markdown-it → highlight.js → DOMPurify → Mermaid (on demand); on `runtime.ts`, `live.ts`, `highlight.ts` |
 | Docs | `main/docs.ts` | `doc:*` IPC: file check, open + watch, picker walks, native dialog (no writes) |
@@ -41,7 +41,7 @@ Live, read-only view of a `.md` / `.markdown` file. A file kind (`TILES.md` "Fil
 - Images: relative paths inside the root, resolved from the document's place in it (`src` of the doc message) → `tie-content://<token>/<path>`. Remote, `data:`, absolute, or leaving the root (`../` past it) → placeholder (`🖼 alt`, URL as tooltip); no `<img>`, no request.
 - Style: `<style nonce>` in `src/viewers/markdown.html` (markdown typography); shared parts injected by their modules (base colors, selection, focus: `runtime.ts`; marks: `marks.ts`; code tokens: `highlight.ts`). Theme vars set via CSSOM (`--bg`, `--fg`, `--accent`, `--a0..--a15` ANSI, `--font` = UI's `--ui-font`, `--mono` = tile font stack, `--size` = tile font size). Derived colors: `color-mix` (`--muted` / `--subtle` / `--faint` in `runtime.ts`, shares from the host for light themes). Code tokens → the theme's `code` colors when it has them (`--code-<token>` vars), else the ANSI palette. Typography after Pico CSS v2 (record `journal/2026-10-28-markdown-typography.md`): root font-size = `--size` × `--scale` (1.15), line-height 1.5; type sizes in em (h1 2em … h6 1em, code 0.875em), spacing in rem (`--space` = 1rem: blocks one unit below, headings 1.2–2.4 units above after a block, list items a quarter), so the root knob scales everything. Definition lists: half a unit between terms, a quarter between definitions. Every size and spacing is a `:root` variable at the top of the sheet (list and meanings: the record's "Variables"); tweak there, not in the rules.
 - Scroll: live updates never move the view ("Live updates"); top on a new page; `#hash` → its anchor; back / forward, reload: restored while the frame stays (same root; a dev viewer reload: the host's `y`).
-- Harness view: `window.markdown` (`port`, `rev`, `key`, `text`, `renders`, `removed` (DOMPurify removals), `scrolls`, `md`, `sanitize`, `sanitizeSvg`, `diagrams`, `marks()` → `{marked, unseen}`).
+- Harness view: `window.markdown` (`port`, `rev`, `key`, `text`, `renders`, `removed` (DOMPurify removals), `scrolls`, `md`, `sanitize`, `sanitizeSvg`, `diagrams`, `marks()` → `{marked, unseen}`, `find` → `{query, current, total, scrolls}`).
 
 ## Diagrams (`viewers/mermaid.ts`)
 
@@ -92,6 +92,10 @@ The file changed on disk (same document, `scroll: keep`): the view never moves.
 - `cmd+[` / `cmd+]` (`nav-back` / `nav-forward`): history step; no-op at the ends. `cmd+R` (`nav-reload`): read the file again, render it as a page, scroll kept. `cmd+L`: nothing (location not editable).
 - Shift+Up / Shift+Down (viewer, frame focused): scroll a third of the tile height, animated (smooth, no jump). Plain arrows: browser step.
 
+## Search
+
+`cmd+F`: the tile's search box (`TILES.md` "Find"). The viewer searches the rendered text (`viewers/find.ts`): visible elements of `#doc` (hidden diagram sources skipped), a match may cross inline elements (`**nee**dle`) but never two blocks; highlights with the CSS Custom Highlight API (no DOM change: the live diff never sees them), theme yellow (`--a3`: matches tinted, the current one solid). Live updates and new pages: searched again without moving the view (U5). Scroll rule D1 (also under page zoom). Harness: `window.markdown.find`, `CSS.highlights`; scenario `search-viewers`.
+
 ## Read-only
 
 - Tiles never write the file (decision 2026-10-16): no write verb, IPC, bridge method or main write path.
@@ -128,6 +132,7 @@ The file changed on disk (same document, `scroll: keep`): the view never moves.
 - Diagram SVG ids aren't prefixed (Mermaid's CSS and markers reference them): they could shadow undefined `window` names. The viewer reads no such globals (`window.mermaid` is set before any diagram exists).
 - Mermaid's "neo" drop shadows use the base theme's default gray, not the theme: Tie doesn't set `themeVariables.dropShadow`, which would override it (`ENGINE.md`).
 - Missing file: last render frozen, "Missing" pill (`TILES.md`).
+- Search in diagrams: labels are found and highlighted, but the current match's text color doesn't apply to SVG text (its light label on the solid yellow reads poorly).
 - Scroll memory lost when the frame reloads (history across roots → top; same root: kept).
-- No search, no outline, no edit, by design (open an editor next to it: `cmd+D`).
+- No outline, no edit, by design (open an editor next to it: `cmd+D`). Search: "Search" (decision 2026-12-01, U10).
 - OS drag entering the window straight over a frame: the frame gets it (viewer refuses drops).

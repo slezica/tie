@@ -5,6 +5,7 @@
 - Tile pointerdown: activate; a hover-revealed shelved tile pins instead (`SHELF.md`); hidden shelved tiles take no pointer. Clicks inside content frames and browser guests never reach the shell: the window blur + `activeElement` activate (or pin) instead (`initFrames`).
 - Title bar: drag = move; click on collapsed = expand; double-click (350 ms, `main.ts`) = toggle zoom; right-click = menu.
 - Title buttons: pin / unpin (shelf reveals only, `SHELF.md`) / collapse / zoom / close.
+- Search box (`TILES.md` "Find"): a click into it activates the tile without handing the keys to its content (as the location field); its buttons never take focus.
 - Nav bar (kinds that navigate, `TILES.md`): back / forward / reload buttons (never take focus); location field (browser: editable; click into it selects all, type to replace, cmd+C copies, drag selects a range; Enter loads, Escape restores; refused input → dialog). A click there activates the tile without handing the keys to its content.
 - Border between slotted tiles: drag resizes neighbors; double-click equalizes all siblings at that split.
 - Float edges/corners (8 `.rz` handles): activate, raise, resize.
@@ -79,6 +80,7 @@ Defaults below; setting `bindings` overrides them per action (`SETTINGS.md`).
 | `cmd+[` / `cmd+]` | Back / forward in the active tile (kinds with navigation; no-op elsewhere) |
 | `cmd+R` | Reload the active tile (kinds with navigation: file views re-read their file; html reloads the page, scroll kept) |
 | `cmd+L` | Focus the active tile's location field (only if editable: browser; no-op otherwise) |
+| `cmd+F` | Search the active tile: opens its search box (last query selected), or takes the focus back to it (`TILES.md` "Find"); in the box: Enter / Shift+Enter next / previous (wrap), Esc closes, `cmd+F` selects the query. Kinds without search (image, hex): no-op |
 | `cmd+=` (`cmd+shift+=`, `cmd++`) / `cmd+-` / `cmd+0` | Page zoom of the active tile, in / out / back to 100% (html, markdown, text: CSS zoom on the page root via the bootstrap / viewer runtime; browser: `setZoomFactor`); Chrome's presets (`@core/zoom`); kept across pages and reloads of the tile; a `125%` pill (click: reset). Other kinds: no-op |
 | `ctrl+tab` / `ctrl+shift+tab` | Next / previous tab |
 | `cmd+Q` | Quit (asks first: `quit.ts`) |
@@ -155,4 +157,4 @@ Defaults below; setting `bindings` overrides them per action (`SETTINGS.md`).
 
 ## Scenarios
 
-`layout-drop`, `layout-bars-size`, `templates`, `keys`, `keys-swap`, `keys-bindings`, `sec-keys`, `sec-keys-capture`, `settings-bindings`, `settings-layout`, `settings-layout-drag`, `picker`, `picker-partial`, `menu`, `close-busy`, `quit`, `sec-drop`.
+`layout-drop`, `layout-bars-size`, `templates`, `keys`, `keys-swap`, `keys-bindings`, `search-*` (search box keys), `sec-keys`, `sec-keys-capture`, `settings-bindings`, `settings-layout`, `settings-layout-drag`, `picker`, `picker-partial`, `menu`, `close-busy`, `quit`, `sec-drop`.

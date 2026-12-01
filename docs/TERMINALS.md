@@ -10,7 +10,7 @@ Terminal = a tile kind (`kinds/terminal.ts`) behind the `Surface` interface (`ki
 4. Returns pty id (= pid) or `{error}`; rejection counts as `{error}`.
 5. Tile closed while spawning (`host.alive()` false): new pty killed.
 
-Terminal state (`Term`, kind-private): `term`, `fit`, `pty`, `ptySize`, `oscTitle`, `proc`, `cmd`, `exited`. The cwd is the tile's (`Tile.cwd`, `DIRECTORIES.md`): read via `host.cwd()`, the poll reports via `host.setCwd`. Shell code reaches it only through `Surface` (`title`, `tip`, `icon`, `cwdNow`, `paste`, `drop`, `appearance`, `info`, `busy`).
+Terminal state (`Term`, kind-private): `term`, `fit`, `pty`, `ptySize`, `oscTitle`, `proc`, `cmd`, `exited`, `search` (addon), `query`, `match`. The cwd is the tile's (`Tile.cwd`, `DIRECTORIES.md`): read via `host.cwd()`, the poll reports via `host.setCwd`. Shell code reaches it only through `Surface` (`title`, `tip`, `icon`, `cwdNow`, `paste`, `drop`, `appearance`, `info`, `busy`, `find`).
 
 ## Start directory
 
@@ -81,6 +81,17 @@ Known limits:
 - Shades cost more to paint than stock glyphs: each is drawn as a path (and each new text colour is a new color glyph). A screen full of shades repaints ~2–3× slower (7500 cells: ~0.4 s one colour, ~1–1.5 s every cell its own colour, vs ~0.13 / 0.5 s stock; record "Shipped"); bars and small areas: no visible difference.
 - Shades as tone, not texture: users who like the font's dither pattern lose it (same as note below).
 - Overrides the user's font for these characters (no setting; one if someone misses their font's own glyphs).
+
+## Search
+
+The search box (`TILES.md` "Find") on `@xterm/addon-search` 0.16.0 (pinned; released with xterm 6.0.0, no declared peer dependency; verified in a real instance 2026-12-01: highlights, counts, scrollback, wrapped lines; journal K1).
+
+- Smart case; matches across wrapped lines and wide characters (the addon's line cache). Counts up to 1000 (`highlightLimit`; the counter shows `N/1000+`; past it the current match has no index: `0/1000+`).
+- Highlights: decorations (`.xterm-find-result-decoration`, needs `allowProposedApi`), colors from the theme: its yellow mixed 30% (matches) / 60% (current, yellow border) into the background; the current match is also the terminal's selection. Theme change: searched again in the new colors.
+- Anchor for `first` (typing, reopening): the current match (the addon's incremental search keeps it while it still matches), else the view's top (a selection of the user's own is replaced: U8 ignores it as a query); none at or after it: `findPrevious` from it (the closest before: the newest match above when the view is at the bottom).
+- Scroll (D1b): the addon scrolls a match outside the view to the middle; then the view is set by the shared rule from where it was: stays if the match was fully visible there, else its row at 1/3 (next) or 2/3 (previous) of the rows, clamped to the scrollback.
+- Output or a resize while a query is set: the addon searches again 200 ms later (no scroll) and reports (U5). Dismiss: decorations and the match selection cleared (a selection the user made since stays).
+- Harness: `tie state` `find.<id>.kind`: `viewportY`, `baseY`, `rows`, `match` (selection position), `highlights` (decoration elements). Scenario `search-terminal`.
 
 ## Keys
 
