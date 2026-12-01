@@ -153,7 +153,8 @@ export function frameSurface(host: Host, spec: FrameSpec): FrameSurface {
       if (findQuery) postFind('refresh')
     }
     // SECURITY: numbers only (parseRequest), for this tile's latest search; shown as text by the box.
-    if (req.verb === 'found') return void (spec.find && findQuery && req.id === findId && host.found({ current: req.current, total: req.total }))
+    // Kinds without search: unhandled (below).
+    if (req.verb === 'found' && spec.find) return void (findQuery && req.id === findId && host.found({ current: req.current, total: req.total }))
     const fn = spec.handlers[req.verb] as ((r: Request) => void) | undefined
     if (fn) fn(req)
     else if (req.verb !== 'ready') debug('security', 'unhandled request', host.id, req.verb)

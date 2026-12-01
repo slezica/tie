@@ -166,6 +166,8 @@ export function browserKind(host: Host, opts: OpenOpts): Surface {
   const findRun = (dir: FindDir) => {
     if (!findQuery) return
     const again = dir === 'next' || dir === 'prev'
+    // A new page: a session from scratch (with the same text Chromium would go on from its last match).
+    if (dir === 'refresh') call((w) => w.stopFindInPage('clearSelection'), undefined)
     findReq = call((w) => w.findInPage(findQuery, { forward: dir !== 'prev', findNext: !again, matchCase: caseSensitive(findQuery) }), 0)
   }
 

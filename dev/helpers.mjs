@@ -1008,3 +1008,33 @@ export function fraction(pix, test) {
   for (let i = 0; i < pix.w * pix.h; i++) if (test([pix.px[i * pix.bpp], pix.px[i * pix.bpp + 1], pix.px[i * pix.bpp + 2]])) n++
   return n / (pix.w * pix.h)
 }
+
+// Search box (TILES.md "Find"). `openFind`: cmd+F through main, then the box's input focused (its
+// keys: `ctx.page.keyboard`, Enter / Shift+Enter / Escape). `findOf(id)`: the box as `tie state`
+// sees it ({open, query, focused, counter, result, kind}: `kind` = the kind's own view: terminal
+// viewport + match + highlight count, frame / guest request id), null before the first open.
+// `waitFind(id, counter)`: open, showing that counter. `findInput()`: the focused box's value and
+// selection. `findView(frame)`: a viewer / html page's search as painted: highlight count, the
+// current match's viewport rect, scroll, view size.
+export async function openFind(ctx) {
+  await press(ctx, 'Meta+f')
+  await waitFor(ctx, () => ctx.page.evaluate(() => document.activeElement?.classList.contains('find-input')), 'cmd+F focuses the search box')
+}
+export const findOf = async (ctx, id) => (await state(ctx)).find?.[id] ?? null
+export const waitFind = (ctx, id, counter, ms) =>
+  waitFor(ctx, async () => {
+    const f = await findOf(ctx, id)
+    return f?.open && f.counter === counter && f
+  }, `${id} search box shows ${counter}`, ms)
+export const findInput = (ctx) =>
+  ctx.page.evaluate(() => {
+    const i = document.activeElement
+    return i?.classList.contains('find-input') ? { value: i.value, start: i.selectionStart, end: i.selectionEnd } : null
+  })
+export const findView = (frame) =>
+  frame.evaluate(() => {
+    const all = CSS.highlights.get('tie-find')
+    const cur = CSS.highlights.get('tie-find-current')
+    const r = cur?.size ? [...cur][0].getBoundingClientRect() : null
+    return { n: all?.size ?? 0, current: r && { top: r.top, bottom: r.bottom, left: r.left, right: r.right }, y: scrollY, x: scrollX, h: innerHeight, w: innerWidth, max: document.documentElement.scrollHeight - innerHeight }
+  })
