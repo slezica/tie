@@ -11,6 +11,7 @@ import { infoDialog, confirmDialog } from './dialog'
 import { openExternal } from './external'
 import { guestSrc, locationUrl, pageTitle, BROWSER_PARTITION } from '@core/guest'
 import { zoomLabel, zoomStep } from '@core/zoom'
+import { caseSensitive, type FindDir } from '@core/find'
 import type { Host, OpenOpts, Surface } from './kinds'
 
 const ICON: Glyph = 'browser'
@@ -90,6 +91,8 @@ export function browserKind(host: Host, opts: OpenOpts): Surface {
   let gid: number | null = null // guest webContents id
   let dead = false
   let zoom = 1 // page zoom (cmd+= / -), this tile's, re-applied on every navigation (Chromium keeps zoom per host)
+  let findQuery = '' // search box query while set (K3: Chromium's find in page)
+  let findReq = 0 // findInPage request id whose results the box shows
 
   // Webview methods throw before dom-ready (and after a crash): the tile just does nothing then.
   const call = <T>(fn: (w: Webview) => T, fallback: T): T => {
@@ -157,6 +160,15 @@ export function browserKind(host: Host, opts: OpenOpts): Surface {
     host.changed()
   }
 
+  // Find (K3, docs/BROWSER.md "Find"): Chromium's find in page on the guest (its highlights, its
+  // scroll: D1c). Typing, reopening, a new page: a new session; Enter / Shift+Enter: follow-ups.
+  // Results from `found-in-page` (numbers). Smart case as everywhere (U4).
+  const findRun = (dir: FindDir) => {
+    if (!findQuery) return
+    const again = dir === 'next' || dir === 'prev'
+    findReq = call((w) => w.findInPage(findQuery, { forward: dir !== 'prev', findNext: !again, matchCase: caseSensitive(findQuery) }), 0)
+  }
+
   return {
     mount: async () => {
       const el = document.createElement('webview') as Webview
@@ -179,6 +191,14 @@ export function browserKind(host: Host, opts: OpenOpts): Surface {
         title = ''
         if (zoom !== 1) call((w) => w.setZoomFactor(zoom), undefined)
         changed()
+      })
+      // A new page while the box is open: searched again (U5), once loaded.
+      el.addEventListener('did-finish-load', () => findRun('refresh'))
+      // SECURITY: numbers from Chromium (no page text), for the latest request only.
+      el.addEventListener('found-in-page', (e) => {
+        const r = e.result
+        if (!findQuery || r.requestId !== findReq || !host.alive()) return
+        host.found({ current: Math.max(0, r.activeMatchOrdinal ?? 0), total: Math.max(0, r.matches ?? 0) })
       })
       el.addEventListener('did-navigate-in-page', (e) => {
         if (!e.isMainFrame) return
@@ -248,6 +268,19 @@ export function browserKind(host: Host, opts: OpenOpts): Surface {
     },
     pills: [{ label: () => zoomLabel(zoom), title: () => 'Page zoom (⌘= / ⌘-). Click: back to 100% (⌘0)', on: () => false, toggle: () => setZoom(0) }],
     zoom: (dir) => setZoom(dir),
+    find: {
+      search: (q, dir) => {
+        findQuery = q
+        findRun(dir)
+      },
+      // Highlights and Chromium's active match gone; no selection left behind (the page never keeps a trace of the query).
+      clear: () => {
+        findQuery = ''
+        findReq = 0
+        call((w) => w.stopFindInPage('clearSelection'), undefined)
+      },
+      state: () => ({ request: findReq }),
+    },
     info: () => ({ web: { url, title, loading, ready, guest: gid, zoom, back: call((w) => w.canGoBack(), false), forward: call((w) => w.canGoForward(), false) } }),
   }
 }
