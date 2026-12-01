@@ -93,7 +93,7 @@ All take `ctx` first except `assert`, `alive`, `leafIds`, `tilde`, `pixels`, `fr
 | Helper | Does |
 |---|---|
 | `list`, `state`, `rectOf(id)` | `tie list` / `tie state` (socket, no `bin/tie` process: cheap to poll), tile rect |
-| `titlePoint(id)`, `sidePoint(id, l\|r\|t\|b\|c)`, `boardCenter` | target points |
+| `titlePoint(id)`, `titleText(id)` / `titleSpace(id)` (the title's text / the empty bar), `sidePoint(id, l\|r\|t\|b\|c)`, `boardCenter` | target points |
 | `drag(from, to, {shift, steps, during})` | low-level drag, `during` hook mid-drag |
 | `dragTitle(id, target, side, opts)` | move tile by title |
 | `shelve`, `unshelve`, `spawnFromTemplate` | shelf / template drags (`shelve`: the strip's end along its bar) |

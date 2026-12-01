@@ -94,6 +94,44 @@ function keepInside() {
 
 export const menuOpen = () => !!menu
 
+// Replace menu content with a one-line input.
+function prompt(label: string, value: string, apply: (v: string) => void) {
+  menu!.replaceChildren()
+  const lbl = document.createElement('div')
+  lbl.className = 'menu-label'
+  lbl.textContent = label
+  const input = document.createElement('input')
+  input.className = 'menu-input'
+  input.value = value
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation()
+    if (e.key === 'Enter') {
+      // Closing refocuses the tile: without this the key's keypress lands there (a terminal runs Enter).
+      e.preventDefault()
+      apply(input.value.trim())
+      closeMenu()
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      closeMenu()
+    }
+  })
+  menu!.append(lbl, input)
+  input.focus()
+  input.select()
+}
+
+const renamePrompt = (t: MetaTarget) => prompt('Title (empty = automatic)', t.customTitle ?? t.title, (v) => t.set({ title: v || null }))
+
+// The rename field alone, at a point (title double-click).
+export function showRename(id: TileId, x: number, y: number) {
+  const t = S.tiles.get(id)
+  if (!t) return
+  openMenu(x, y)
+  renamePrompt({ customTitle: t.customTitle, title: displayTitle(t), set: (m) => S.tiles.has(id) && setMeta(id, m) })
+  menuTile = id
+  keepInside()
+}
+
 export function showMetaMenu(t: MetaTarget, x: number, y: number) {
   openMenu(x, y)
 
@@ -105,28 +143,7 @@ export function showMetaMenu(t: MetaTarget, x: number, y: number) {
     menu!.appendChild(el)
   }
 
-  // Replace menu content with a one-line input.
-  const prompt = (label: string, value: string, apply: (v: string) => void) => {
-    menu!.replaceChildren()
-    const lbl = document.createElement('div')
-    lbl.className = 'menu-label'
-    lbl.textContent = label
-    const input = document.createElement('input')
-    input.className = 'menu-input'
-    input.value = value
-    input.addEventListener('keydown', (e) => {
-      e.stopPropagation()
-      if (e.key === 'Enter') {
-        apply(input.value.trim())
-        closeMenu()
-      } else if (e.key === 'Escape') closeMenu()
-    })
-    menu!.append(lbl, input)
-    input.focus()
-    input.select()
-  }
-
-  item('Rename…', () => prompt('Title (empty = automatic)', t.customTitle ?? t.title, (v) => t.set({ title: v || null })))
+  item('Rename…', () => renamePrompt(t))
   item('Set icon…', () => prompt('Emoji (empty = automatic)', t.customIcon ?? '', (v) => t.set({ icon: v || null })))
   if (t.customTitle || t.customIcon) item('Reset title & icon', () => (t.set({ title: null, icon: null }), closeMenu()))
   if (t.close) {

@@ -3,7 +3,7 @@
 ## Mouse map
 
 - Tile pointerdown: activate; a hover-revealed shelved tile pins instead (`SHELF.md`); hidden shelved tiles take no pointer. Clicks inside content frames and browser guests never reach the shell: the window blur + `activeElement` activate (or pin) instead (`initFrames`).
-- Title bar: drag = move; click on collapsed = expand; double-click (350 ms, `main.ts`) = toggle zoom; right-click = menu.
+- Title bar: drag = move; click on collapsed = expand; double-click (350 ms, `main.ts`): on the title's text = rename (the menu's field, under the title; `showRename`), elsewhere on the bar = toggle zoom; right-click = menu.
 - Title buttons: pin / unpin (shelf reveals only, `SHELF.md`) / collapse / zoom / close.
 - Search box (`TILES.md` "Find"): a click into it activates the tile without handing the keys to its content (as the location field); its buttons never take focus.
 - Nav bar (kinds that navigate, `TILES.md`): back / forward / reload buttons (never take focus); location field (browser: editable; click into it selects all, type to replace, cmd+C copies, drag selects a range; Enter loads, Escape restores; refused input → dialog). A click there activates the tile without handing the keys to its content.
@@ -133,7 +133,7 @@ Defaults below; setting `bindings` overrides them per action (`SETTINGS.md`).
 ## Context menu (`menu.ts`) and dialog (`dialog.ts`)
 
 - Menu targets: tile title bar, shelf item, tab; a selected shelf item: group menu (`Unshelve N tiles`, `Move N to tab ▸`, `Close N tiles`; `showListMenu`: an entry with `sub` swaps the menu for its entries, here the other tabs as `N · title` + `New tab`). Items: `Rename…`, `Set icon…`, `Reset title & icon` (if custom), `Close` (tiles: `requestCloseTile`).
-- Rename / icon swap the menu for an input: Enter applies (empty = automatic), Escape closes.
+- Rename / icon swap the menu for an input: Enter applies (empty = automatic), Escape closes. Both keys are consumed (`preventDefault`): the tile refocused by the close never gets them (a terminal would run Enter).
 - Menu closes on outside pointerdown, Escape, or its tile closing. Clamped into the window. `refocus()` on close if it held focus.
 - `infoDialog(title, message)`: modal OK; Enter / Escape / backdrop close, then `refocus()`.
 - `confirmDialog({cls, title, body, confirm, cancel?, focus?, arm?})` → bool. Enter presses the focused button; Escape / backdrop = false. Default Cancel focused (Enter cancels: links out, downloads, pastes). `focus: 'confirm'` (close, quit, leave page): Enter confirms. `arm` ms: confirm disabled meanwhile (the dialog holds focus).

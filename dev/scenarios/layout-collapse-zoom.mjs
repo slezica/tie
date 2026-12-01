@@ -48,7 +48,7 @@ export default async (ctx, h) => {
   h.assert((await h.state(ctx)).zoomed === c, 'closing a squashed tile keeps the zoom')
   await ctx.tie('close', '--tile', fl)
   await ctx.tie('focus', '--tile', c)
-  const p = await h.titlePoint(ctx, c)
+  const p = await h.titleSpace(ctx, c)
   await ctx.page.mouse.dblclick(p.x, p.y)
   await h.eventually(ctx, async () => h.assert(!(await info(c)).zoomed, 'dblclick unzooms'))
   await h.eventually(ctx, async () => {

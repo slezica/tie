@@ -11,7 +11,7 @@ import { initFrames } from './frame'
 import { reloadViewers } from './fileview'
 import { initGuests } from './guest'
 import { initShelf } from './shelf'
-import { initMenu, showTileMenu } from './menu'
+import { initMenu, showRename, showTileMenu } from './menu'
 import { startDrag, startFloatResize } from './drag'
 import { initDriver } from './driver'
 import { initSettings, settingsLoadDialog } from './settings'
@@ -61,17 +61,23 @@ tiles.addEventListener('pointerdown', (e) => {
   } else if (S.revealed === id && !target.closest('.btn.pin')) pin(id) // a click into a hover reveal pins it (SHELF.md); Pin acts on click
   if (target.closest('.rz')) return startFloatResize(e, id)
   if (e.button !== 0 || target.closest('.btn') || !target.closest('.titlebar')) return
-  startDrag(e, { type: 'tile', id }, () => onTitleClick(id))
+  startDrag(e, { type: 'tile', id }, () => onTitleClick(id, !!target.closest('.title')))
 })
 
 // Clicks on title bars arrive via startDrag (pointer capture retargets native click/dblclick).
 let lastClick = { id: '', at: 0 }
-function onTitleClick(id: string) {
+function onTitleClick(id: string, onText: boolean) {
   const now = performance.now()
   const double = lastClick.id === id && now - lastClick.at < 350
   lastClick = { id: double ? '' : id, at: now }
   if (S.collapsed.has(id)) toggleCollapse(id)
+  else if (double && onText) renameAtTitle(id) // on the title's text: rename; the rest of the bar: zoom
   else if (double && location(id) !== 'shelved') toggleZoom(id)
+}
+
+function renameAtTitle(id: string) {
+  const r = S.tiles.get(id)?.el.querySelector('.title')?.getBoundingClientRect()
+  if (r) showRename(id, r.left, r.bottom + 4)
 }
 
 tiles.addEventListener('click', (e) => {
