@@ -1,6 +1,6 @@
 // Driver: socket commands (via main) mapped to space operations.
 import { contains, type Side, type TileId } from '@core/layout'
-import { S, tie, location, boardRect, getTile, debug, spaceOf, withSpace, type Kind } from './state'
+import { S, tie, location, hidden, boardRect, getTile, debug, spaceOf, withSpace, type Kind } from './state'
 import { tabTitle, switchTab, newTab } from './tabs'
 import { place, openTile, closeTile, activate, pin, setMeta, setPing, swap, moveToSpace, replaceTile, type Placement } from './ops'
 import { displayTitle } from './tile'
@@ -58,7 +58,8 @@ function tileInfo(id: TileId) {
     state: location(id),
     tab: sp?.id ?? null,
     collapsed: !!sp?.collapsed.has(id),
-    zoomed: sp?.zoomed === id,
+    expanded: sp?.expanded === id,
+    hidden: hidden(id), // under the expanded tile of its tab
     active: sp?.active === id,
     pinned: sp?.pinned === id,
     selected: !!sp?.selected.has(id),
@@ -101,7 +102,9 @@ function tabTarget(p: Params): string {
 // `--tab new`: an empty tab after the visible one, not shown (--focus switches afterwards).
 const addTab = () => newTab({ empty: true, show: false })
 
-// Brings the tile to the user: its tab, expanded and active (shelved: reveal pinned). `focus`, --focus.
+// Brings the tile to the user: its tab, uncollapsed and active (shelved: reveal pinned). `focus`,
+// --focus. The expanded tile keeps its collapse for after; a tile hidden under it is never
+// activated (LAYOUT.md "Expand": `focus` refuses it first).
 function bring(id: TileId) {
   const sp = spaceOf(id)
   if (!sp) return
@@ -109,7 +112,7 @@ function bring(id: TileId) {
   withSpace(sp.id, () => {
     if (location(id) === 'shelved') pin(id)
     else {
-      S.collapsed.delete(id)
+      if (sp.expanded !== id && !hidden(id)) S.collapsed.delete(id)
       activate(id)
     }
   })
@@ -213,9 +216,11 @@ const methods: Record<string, (p: Params) => unknown> = {
     place(id, placement(p, id), { activate: !!p.focus })
     return tileInfo(id)
   },
-  // Strong: brings the tile to the user (its tab, expanded) and takes input. For scripts/hotkeys.
+  // Strong: brings the tile to the user (its tab, uncollapsed) and takes input. For scripts/hotkeys.
+  // A tile hidden under an expanded one: refused, nothing changes.
   focus: (p) => {
     const id = target(p)
+    if (hidden(id)) throw new Error(`hidden: tile ${spaceOf(id)!.expanded} is expanded in its tab`)
     bring(id)
     return tileInfo(id)
   },
@@ -238,7 +243,7 @@ const methods: Record<string, (p: Params) => unknown> = {
     floats: S.floats,
     shelf: S.shelf,
     collapsed: [...S.collapsed],
-    zoomed: S.zoomed,
+    expanded: S.expanded,
     active: S.active,
     mru: S.mru,
     pinned: S.pinned,

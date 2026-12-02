@@ -1,6 +1,6 @@
 // State → DOM. Positions every tile absolutely in window coords; never re-parents.
 import { compute, parentDir, type Rect, type TileId } from '@core/layout'
-import { S, squashed, layoutOpts, TITLE, PEAK, boardRect, revealSize, readGeometry, withSpace, spaceOf, type Tile } from './state'
+import { S, layoutOpts, TITLE, PEAK, boardRect, revealSize, readGeometry, withSpace, spaceOf, type Tile } from './state'
 import { barOfComponent } from './bars'
 import { renderTabs } from './tabs'
 import { ICON } from './icons'
@@ -17,7 +17,8 @@ function hideOtherSpaces() {
   }
 }
 
-const Z = { slotted: 1, border: 5, floating: 10, zoomed: 1000, reveal: 2000 }
+// Layers (LAYOUT.md "Rendering"): the expanded tile between the borders and the floats.
+const Z = { slotted: 1, border: 5, expanded: 8, floating: 10, reveal: 2000 }
 
 function setRect(el: HTMLElement, r: Rect) {
   el.style.left = `${r.x}px`
@@ -27,12 +28,12 @@ function setRect(el: HTMLElement, r: Rect) {
 }
 
 // pin: shelved and shown (hover reveal → Pin, pinned → Unpin); off the shelf, hidden.
-function setButtons(t: Tile, opts: { collapse: boolean; zoom: boolean; pin?: 'pin' | 'unpin' }) {
+function setButtons(t: Tile, opts: { collapse: boolean; expand: boolean; pin?: 'pin' | 'unpin' }) {
   const c = t.el.querySelector('.btn.collapse') as HTMLElement
-  const z = t.el.querySelector('.btn.zoom') as HTMLElement
+  const x = t.el.querySelector('.btn.expand') as HTMLElement
   const p = t.el.querySelector('.btn.pin') as HTMLElement
   c.style.display = opts.collapse ? '' : 'none'
-  z.style.display = opts.zoom ? '' : 'none'
+  x.style.display = opts.expand ? '' : 'none'
   p.style.display = opts.pin ? '' : 'none'
   if (opts.pin && p.dataset.state !== opts.pin) {
     p.innerHTML = ICON[opts.pin]
@@ -42,10 +43,11 @@ function setButtons(t: Tile, opts: { collapse: boolean; zoom: boolean; pin?: 'pi
   const collapsed = S.collapsed.has(t.id)
   // Arrows along the axis the tile shrinks on: row split → horizontal; col split or floating → vertical.
   const across = parentDir(S.tree, t.id) === 'row'
-  const ci = collapsed ? (across ? ICON.expand : ICON.expandV) : across ? ICON.collapse : ICON.collapseV
-  if (c.dataset.icon !== ci) (c.innerHTML = ci), (c.dataset.icon = ci)
-  const zi = S.zoomed === t.id ? ICON.unzoom : ICON.zoom
-  if (z.dataset.icon !== zi) (z.innerHTML = zi), (z.dataset.icon = zi)
+  const ci = collapsed ? (across ? ICON.uncollapse : ICON.uncollapseV) : across ? ICON.collapse : ICON.collapseV
+  if (c.dataset.icon !== ci) (c.innerHTML = ci), (c.dataset.icon = ci), (c.title = collapsed ? 'Uncollapse' : 'Collapse')
+  const expanded = S.expanded === t.id
+  const xi = expanded ? ICON.unexpand : ICON.expand
+  if (x.dataset.icon !== xi) (x.innerHTML = xi), (x.dataset.icon = xi), (x.title = expanded ? 'Unexpand' : 'Expand')
 }
 
 // Always renders the visible space, even when called from an op running in another (withSpace).
@@ -71,31 +73,38 @@ function renderVisible() {
     S.rects.set(id, r)
   }
 
-  // Slotted. Zoomed: the layout gives it the board, the others squashed to bars; floats stay above.
+  // Expanded (LAYOUT.md "Expand"): the rect a single slotted tile gets (the board), on its own layer
+  // above the borders, below the floats; shown full size (its collapse kept for after). The layout
+  // is computed as if nothing were expanded: the other slotted tiles keep their rects, hidden.
+  const ex = S.expanded
+
+  // Slotted.
   for (const [id, r] of layout.tiles) {
-    place(id, r, Z.slotted, {
+    const expanded = ex === id
+    place(id, expanded ? b : r, expanded ? Z.expanded : Z.slotted, {
       slotted: true,
-      zoomed: S.zoomed === id,
+      expanded,
+      hidden: !!ex && !expanded,
       active: S.active === id,
-      'collapsed-h': r.collapsed === 'horizontal',
-      'collapsed-v': r.collapsed === 'vertical',
+      'collapsed-h': !expanded && r.collapsed === 'horizontal',
+      'collapsed-v': !expanded && r.collapsed === 'vertical',
     })
-    setButtons(S.tiles.get(id)!, { collapse: !squashed(id) && (canCollapse(id) || S.collapsed.has(id)), zoom: true })
+    setButtons(S.tiles.get(id)!, { collapse: !expanded && (canCollapse(id) || S.collapsed.has(id)), expand: true })
   }
 
-  // Floating, clamped into the board (it may have shrunk).
+  // Floating, clamped into the board (it may have shrunk); expanded: its own rect kept for after.
   S.floats.forEach((f, i) => {
     Object.assign(f, clampFloat(f))
-    const zoomed = S.zoomed === f.id
-    const collapsed = S.collapsed.has(f.id) && !zoomed
-    const r = zoomed ? b : { x: b.x + f.x, y: b.y + f.y, w: f.w, h: collapsed ? TITLE : f.h }
-    place(f.id, r, zoomed ? Z.zoomed : Z.floating + i, {
+    const expanded = ex === f.id
+    const collapsed = S.collapsed.has(f.id) && !expanded
+    const r = expanded ? b : { x: b.x + f.x, y: b.y + f.y, w: f.w, h: collapsed ? TITLE : f.h }
+    place(f.id, r, expanded ? Z.expanded : Z.floating + i, {
       floating: true,
-      zoomed,
+      expanded,
       active: S.active === f.id,
       'collapsed-h': collapsed,
     })
-    setButtons(S.tiles.get(f.id)!, { collapse: true, zoom: true })
+    setButtons(S.tiles.get(f.id)!, { collapse: !expanded, expand: true })
   })
 
   // Shelf strip, then reveals next to their items, toward the board, by the shelf's bar: below the
@@ -123,7 +132,7 @@ function renderVisible() {
       pinned,
       active: S.active === id,
     })
-    setButtons(S.tiles.get(id)!, { collapse: false, zoom: false, pin: pinned ? 'unpin' : shown ? 'pin' : undefined })
+    setButtons(S.tiles.get(id)!, { collapse: false, expand: false, pin: pinned ? 'unpin' : shown ? 'pin' : undefined })
     if (shown && (S.revealed === id || !S.revealed)) {
       // Sticks out of the reveal's edge facing the item, level with it (kept on the reveal's edge).
       const at = v ? clamp(cy, y + PEAK, y + size.h - PEAK) : clamp(cx, x + PEAK, x + size.w - PEAK)
@@ -142,10 +151,11 @@ function renderVisible() {
     }
   }
 
-  // Border handles between slotted siblings, keyed so a drag keeps its pointer capture.
+  // Border handles between slotted siblings, keyed so a drag keeps its pointer capture. None while
+  // a tile is expanded (the layout is hidden).
   const borders = document.getElementById('borders')!
   const keep = new Set<string>()
-  if (!S.zoomed) {
+  if (!ex) {
     for (const br of layout.borders) {
       const key = `${br.path.join('.')}:${br.index}:${br.dir}`
       keep.add(key)

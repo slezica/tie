@@ -21,13 +21,6 @@ export let LEFT = 0 // --bar-left
 export let RIGHT = 0 // --bar-right
 export let PAD = 6 // --pad: board edge padding
 export let GAP = 6 // --gap: between tiles
-// Zoom squashes the other slotted tiles to bars (LAYOUT.md "Zoom"): true for those. A zoomed float
-// covers the board instead: nothing is squashed.
-export function squashed(id: TileId): boolean {
-  const z = S.zoomed
-  return !!z && z !== id && contains(S.tree, z) && contains(S.tree, id)
-}
-
 export let TITLE = 30 // --title-h: title bar height; also collapsed bar thickness
 export let PEAK = 8 // --peak: reveal arrow size
 export let SLOT_GAP = 2 // --slot-gap: between shelf slots (drop slot pitch: an item's size + this)
@@ -82,7 +75,7 @@ export interface Space {
   floats: Float[] // z-order: last on top
   shelf: TileId[]
   collapsed: Set<TileId>
-  zoomed: TileId | null
+  expanded: TileId | null // drawn over the board; the other slotted tiles hidden (LAYOUT.md "Expand")
   active: TileId | null
   mru: TileId[]
   pinned: TileId | null // shelf item with reveal pinned open
@@ -100,7 +93,7 @@ export const newSpace = (): Space => ({
   floats: [],
   shelf: [],
   collapsed: new Set(),
-  zoomed: null,
+  expanded: null,
   active: null,
   mru: [],
   pinned: null,
@@ -129,8 +122,8 @@ export const S = {
   get shelf() { return this.sp.shelf },
   set shelf(v: TileId[]) { this.sp.shelf = v },
   get collapsed() { return this.sp.collapsed },
-  get zoomed() { return this.sp.zoomed },
-  set zoomed(v: TileId | null) { this.sp.zoomed = v },
+  get expanded() { return this.sp.expanded },
+  set expanded(v: TileId | null) { this.sp.expanded = v },
   get active() { return this.sp.active },
   set active(v: TileId | null) { this.sp.active = v },
   get mru() { return this.sp.mru },
@@ -173,6 +166,16 @@ export function location(id: TileId): Location | null {
   return 'slotted'
 }
 
+// A slotted tile under an expanded one in its own space (LAYOUT.md "Expand"): not shown, never
+// focused or activated.
+export function hidden(id: TileId): boolean {
+  const sp = spaceOf(id)
+  return !!sp?.expanded && sp.expanded !== id && contains(sp.tree, id)
+}
+
+// Collapsed as drawn: an expanded tile shows full size, its collapse kept for after.
+export const shownCollapsed = (id: TileId) => S.collapsed.has(id) && S.expanded !== id
+
 export function boardRect(): Rect {
   const W = window.innerWidth
   const H = window.innerHeight
@@ -182,7 +185,7 @@ export function boardRect(): Rect {
 }
 
 // Layout options the board renders with (render.ts); drop previews and group insertion use the same.
-export const layoutOpts = () => ({ gap: GAP, bar: TITLE, collapsed: S.collapsed, zoomed: S.zoomed })
+export const layoutOpts = () => ({ gap: GAP, bar: TITLE, collapsed: S.collapsed })
 
 // The shelf strip in its bar (its DOM box): what reveals open next to.
 export function shelfRect(): Rect {

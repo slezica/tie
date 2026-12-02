@@ -1,7 +1,7 @@
 import '@xterm/xterm/css/xterm.css'
-import { S, tie, location, squashed } from './state'
+import { S, tie, location, shownCollapsed } from './state'
 import { render } from './render'
-import { openTile, activate, toggleCollapse, toggleZoom, pin, setMeta } from './ops'
+import { openTile, activate, toggleCollapse, toggleExpand, pin, setMeta } from './ops'
 import { requestCloseTile } from './close'
 import { initTerminals } from './kinds/terminal'
 import { initFileViews } from './fileview'
@@ -58,9 +58,7 @@ tiles.addEventListener('pointerdown', (e) => {
   if (!id || !S.tiles.has(id)) return
   if (editing(target.closest('.title'))) return // the rename field: the press is its own (caret, selection)
   if (location(id) !== 'shelved' || S.pinned === id) {
-    // A button on a tile squashed by a zoom: no activation (it would unzoom and move the button
-    // from under the pointer before the click); the button's action decides.
-    if (S.active !== id && !(squashed(id) && target.closest('.btn'))) activate(id, { focus: !target.closest('.navbar .location, .find') })
+    if (S.active !== id) activate(id, { focus: !target.closest('.navbar .location, .find') })
   } else if (S.revealed === id && !target.closest('.btn.pin')) pin(id) // a click into a hover reveal pins it (SHELF.md); Pin acts on click
   if (target.closest('.rz')) return startFloatResize(e, id)
   if (e.button !== 0 || target.closest('.btn') || !target.closest('.titlebar')) return
@@ -73,9 +71,9 @@ function onTitleClick(id: string, onText: boolean) {
   const now = performance.now()
   const double = lastClick.id === id && now - lastClick.at < 350
   lastClick = { id: double ? '' : id, at: now }
-  if (S.collapsed.has(id)) toggleCollapse(id)
-  else if (double && onText) renameAtTitle(id) // on the title's text: rename; the rest of the bar: zoom
-  else if (double && location(id) !== 'shelved') toggleZoom(id)
+  if (shownCollapsed(id)) toggleCollapse(id)
+  else if (double && onText) renameAtTitle(id) // on the title's text: rename; the rest of the bar: expand
+  else if (double && location(id) !== 'shelved') toggleExpand(id)
 }
 
 // The title becomes the field (rename.ts); automatic title changes wait for its end.
@@ -95,7 +93,7 @@ tiles.addEventListener('click', (e) => {
   if (!btn || !id) return
   if (btn.classList.contains('close')) void requestCloseTile(id, { force: e.shiftKey })
   else if (btn.classList.contains('collapse')) toggleCollapse(id)
-  else if (btn.classList.contains('zoom')) toggleZoom(id)
+  else if (btn.classList.contains('expand')) toggleExpand(id)
   else if (btn.classList.contains('pin')) pin(S.pinned === id ? null : id)
   else if (btn.classList.contains('pill')) S.tiles.get(id)?.surface.pills?.[Number((btn as HTMLElement).dataset.pill)]?.toggle?.()
 })

@@ -55,6 +55,8 @@ describe('actionFor', () => {
     expect(actionFor(k('ArrowDown', { meta: true, shift: true }))).toBe('swap-down')
     expect(actionFor(k('s', { meta: true }))).toBe('toggle-shelf')
     expect(actionFor(k('S', { meta: true, shift: true }))).toBe(undefined)
+    expect(actionFor(k('e', { meta: true }))).toBe('toggle-expand')
+    expect(actionFor(k('E', { meta: true, shift: true }))).toBe(undefined)
     expect(actionFor(k('=', { meta: true }))).toBe('zoom-in')
     expect(actionFor(k('+', { meta: true, shift: true }))).toBe('zoom-in')
     expect(actionFor(k('-', { meta: true }))).toBe('zoom-out')

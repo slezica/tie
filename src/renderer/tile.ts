@@ -34,7 +34,7 @@ export function createTile(kind: Kind, opts: OpenOpts = {}): Tile {
       <span class="spacer"></span>
       <button class="btn pin" title="Pin">${ICON.pin}</button>
       <button class="btn collapse" title="Collapse">${ICON.collapse}</button>
-      <button class="btn zoom" title="Zoom">${ICON.zoom}</button>
+      <button class="btn expand" title="Expand">${ICON.expand}</button>
       <button class="btn close" title="Close (shift: without asking)">${ICON.close}</button>
     </div>
     <div class="body"></div>

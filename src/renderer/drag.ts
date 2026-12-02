@@ -9,7 +9,7 @@ import { render } from './render'
 import { barDropAt, verticalComponent } from './bars'
 import { setShelfGhost, clearShelfGhost, hideShelfItems, type GhostItem } from './shelf'
 import { displayIcon, displayTitle } from './tile'
-import { iconHtml } from './icons'
+import { iconHtml, ICON } from './icons'
 import { TEMPLATES, type Template } from './kinds'
 import { infoDialog } from './dialog'
 import { pickPath } from './picker'
@@ -64,8 +64,9 @@ const inside = (r: Rect, x: number, y: number) => x >= r.x && x <= r.x + r.w && 
 
 // What a drop does: land at a placement; swap with a slotted tile (a tile dropped on its center);
 // displace one (a new tile on its center: it takes the leaf, the old one is shelved); join a tab
-// (space id, null = a new tab); a group's floats (board-relative rects, one per tile).
-type Drop = Placement | { type: 'swap'; with: TileId } | Displace | { type: 'tab'; space: string | null } | { type: 'floats'; rects: Rect[] }
+// (space id, null = a new tab); a group's floats (board-relative rects, one per tile); nothing, the
+// board taking no drop while a tile is expanded (`forbidden`: the ghost shows it).
+type Drop = Placement | { type: 'swap'; with: TileId } | Displace | { type: 'tab'; space: string | null } | { type: 'floats'; rects: Rect[] } | { type: 'forbidden' }
 export type Displace = { type: 'displace'; with: TileId }
 
 interface Target {
@@ -123,6 +124,9 @@ function computeTarget(src: DragSource, x: number, y: number, shift: boolean, gr
   }
 
   if (!inside(b, x, y)) return null
+  // A tile expanded (LAYOUT.md "Expand"): the layout under it is hidden, the board takes no drop;
+  // floats still move or start there (shift), except the expanded tile itself.
+  if (S.expanded && (!shift || srcId === S.expanded)) return { drop: { type: 'forbidden' }, previews: [] }
   if (group) return groupTarget(group, x, y, shift, grab)
 
   if (shift) {
@@ -172,7 +176,7 @@ function groupTarget(ids: TileId[], x: number, y: number, shift: boolean, grab: 
   }
   const landing = (at: TileId | null, side: Side): Target => {
     const tree = insertGroup(S.tree, at, side, ids, b, layoutOpts())
-    const after = compute(tree, b, { ...layoutOpts(), zoomed: null })
+    const after = compute(tree, b, layoutOpts())
     return { drop: { type: 'slot', at, side }, previews: ids.map((id) => after.tiles.get(id)!).filter(Boolean) }
   }
   if (!S.tree) return landing(null, 'r')
@@ -184,7 +188,7 @@ async function applyDrop(src: DragSource, t: Target) {
   const d = t.drop
   debug('layout', 'drop', src, d)
   // Source or target tile may have closed (or moved) mid-drag.
-  if (src.type === 'tile' && !S.tiles.has(src.id)) return
+  if (d.type === 'forbidden' || (src.type === 'tile' && !S.tiles.has(src.id))) return
   if (src.type === 'group') return dropGroup(src.ids.filter((id) => S.tiles.has(id)), d)
   if (d.type === 'tab') return dropOnTab(src, d.space)
   if (d.type === 'swap') {
@@ -247,7 +251,7 @@ async function dropOnTab(src: Exclude<DragSource, { type: 'group' }>, space: str
 // a placement, or displacing the tile under it (its center).
 export function placementAt(x: number, y: number): Placement | Displace | null {
   const d = computeTarget({ type: 'template', template: 'terminal', label: '' }, x, y, false, { dx: 120, dy: 14 })?.drop
-  return d && d.type !== 'tab' && d.type !== 'swap' && d.type !== 'floats' ? d : null
+  return d && d.type !== 'tab' && d.type !== 'swap' && d.type !== 'floats' && d.type !== 'forbidden' ? d : null
 }
 
 // Drop previews: a pool, one element per rect shown. The first two are #preview and #preview2
@@ -307,6 +311,7 @@ export function startDrag(e: PointerEvent, from: DragSource, onClick?: () => voi
     if (onShelf) setShelfGhost(target!.slot!, items())
     else clearShelfGhost()
     ghost.style.display = onShelf ? 'none' : 'flex'
+    ghost.classList.toggle('forbidden', target?.drop.type === 'forbidden')
     // Beside the pointer, kept inside the window (dragging along a bar at the window's edge).
     ghost.style.left = `${Math.min(lx + 12, window.innerWidth - ghost.offsetWidth - 4)}px`
     ghost.style.top = `${Math.min(ly + 12, window.innerHeight - ghost.offsetHeight - 4)}px`
@@ -325,7 +330,7 @@ export function startDrag(e: PointerEvent, from: DragSource, onClick?: () => voi
     document.getElementById('shelf')!.style.setProperty('--drag-slots', String(Math.max(1, hidden.length)))
     const n = src.type === 'group' ? src.ids.length : 0
     const label = src.type === 'group' ? `${n} tile${n === 1 ? '' : 's'}` : src.type === 'tile' ? displayTitle(S.tiles.get(src.id)!) : src.label
-    ghost.innerHTML = `${items()[0]?.icon ?? ''}<span>${label.replace(/</g, '&lt;')}</span>` // a group: the first's icon, "N tiles"
+    ghost.innerHTML = `<span class="no-drop">${ICON.forbidden}</span>${items()[0]?.icon ?? ''}<span>${label.replace(/</g, '&lt;')}</span>` // a group: the first's icon, "N tiles"
     ghost.style.display = 'flex'
     // Near the tab list's or the strip's ends they scroll; each step moves tabs or slots under the
     // pointer: target again.
@@ -362,6 +367,7 @@ export function startDrag(e: PointerEvent, from: DragSource, onClick?: () => voi
     window.removeEventListener('keyup', onKey, true)
     showPreviews([], false)
     ghost.style.display = 'none'
+    ghost.classList.remove('forbidden')
     markTabDrop(undefined)
     clearShelfGhost()
     hideShelfItems([])

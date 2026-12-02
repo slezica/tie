@@ -1,7 +1,7 @@
 // Keyboard shortcuts: actions from main (keymap: @core/keymap, matched in src/main/keys.ts).
 import type { Rect, Side, TileId } from '@core/layout'
-import { S, tie, location, getTile, spaceOf, withSpace } from './state'
-import { openTile, activate, cwdOf, contextOf, swap, place, besidePlacement, selection, clearSelection, unshelveGroup } from './ops'
+import { S, tie, location, hidden, getTile, spaceOf, withSpace } from './state'
+import { openTile, activate, toggleExpand, cwdOf, contextOf, swap, place, besidePlacement, selection, clearSelection, unshelveGroup } from './ops'
 import { newTab, cycleTab, switchTabIndex } from './tabs'
 import { requestCloseTile, requestCloseTab, requestCloseGroup } from './close'
 import { askQuit } from './quit'
@@ -108,6 +108,8 @@ export function run(action: Action) {
       return active()?.surface.zoom?.(0)
     case 'find':
       return active() && openFind(active()!)
+    case 'toggle-expand':
+      return S.active ? toggleExpand(S.active) : undefined
     case 'quit':
       return void askQuit()
     default:
@@ -154,15 +156,16 @@ async function fileBeside(side: Side) {
   withSpace(space, () => openTile(picked.kind, { type: 'slot', at: null, side }, picked.opts))
 }
 
-// Nearest visible tile in a direction from the active one (slotted and floating), or null. Ranking:
-// @core/focus `neighbor` (overlap, gap, offset, most recently used).
+// Nearest visible tile in a direction from the active one (slotted and floating; a tile expanded:
+// it and the floats, LAYOUT.md "Expand"), or null. Ranking: @core/focus `neighbor` (overlap, gap,
+// offset, most recently used).
 function neighbor(dir: Side): TileId | null {
   const from = S.active ? S.rects.get(S.active) : null
   if (!from || !S.active) return null
   const candidates: { id: TileId; rect: Rect }[] = []
   for (const [id, rect] of S.rects) {
     const loc = location(id)
-    if (id !== S.active && (loc === 'slotted' || loc === 'floating')) candidates.push({ id, rect })
+    if (id !== S.active && (loc === 'slotted' || loc === 'floating') && !hidden(id)) candidates.push({ id, rect })
   }
   return rank(from, candidates, S.mru, dir) ?? null
 }
@@ -172,10 +175,12 @@ function focusDirection(dir: Side) {
   if (to) activate(to)
 }
 
-// Swap the active tile with the one cmd+arrow would focus; it stays active.
+// Swap the active tile with the one cmd+arrow would focus; it stays active. The expanded tile
+// neither swaps nor is swapped (a float would vanish into the hidden layout): floats among
+// themselves only.
 function swapDirection(dir: Side) {
   const to = neighbor(dir)
-  if (to && S.active) swap(S.active, to)
+  if (to && S.active && S.expanded !== S.active && S.expanded !== to) swap(S.active, to)
 }
 
 // cmd+S: a shown (pinned or revealed) shelved active tile goes back beside the active / recent

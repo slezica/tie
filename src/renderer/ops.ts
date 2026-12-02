@@ -1,6 +1,6 @@
 // Space operations. Every mutation of S goes through here, then render().
 import { insert, insertGroup, remove, swapLeaves, replaceLeaf, parentDir, contains, type Rect, type Side, type TileId } from '@core/layout'
-import { S, squashed, location, boardRect, layoutOpts, getTile, debug, spaceOf, withSpace, type Kind, type Space, type Tile } from './state'
+import { S, hidden, shownCollapsed, location, boardRect, layoutOpts, getTile, debug, spaceOf, withSpace, type Kind, type Space, type Tile } from './state'
 import { createTile, mountTile, disposeTile, refreshTitle } from './tile'
 import type { OpenOpts } from './kinds'
 import { render } from './render'
@@ -36,7 +36,7 @@ function detach(id: TileId) {
     sp.floats = sp.floats.filter((f) => f.id !== id)
     sp.shelf = sp.shelf.filter((s) => s !== id)
     sp.collapsed.delete(id)
-    if (sp.zoomed === id) sp.zoomed = null
+    if (sp.expanded === id) sp.expanded = null
     if (sp.pinned === id) sp.pinned = null
     if (sp.revealed === id) sp.revealed = null
     sp.selected.delete(id) // leaving the shelf (or closing) leaves the selection
@@ -86,8 +86,8 @@ export function place(id: TileId, p: Placement, o: { activate?: boolean } = {}) 
 }
 
 // Exchange two tiles' locations within one space: slot, float rect or shelf index (any pair). Each
-// tile keeps its own state (collapse, zoom) where its new place allows it. The active tile stays
-// active; moved to the shelf: focusNext (as `place`).
+// tile keeps its own state (collapse, expand) where its new place allows it. The active tile stays
+// active; moved to the shelf or under an expanded tile (hidden): focusNext (as `place`).
 export function swap(a: TileId, b: TileId) {
   const sa = spaceOf(a)
   if (a === b || !sa || sa !== spaceOf(b)) return debug('layout', 'swap refused', a, b)
@@ -100,7 +100,7 @@ export function swap(a: TileId, b: TileId) {
     for (const id of [a, b]) {
       if (location(id) === 'shelved') {
         S.collapsed.delete(id)
-        if (S.zoomed === id) S.zoomed = null
+        if (S.expanded === id) S.expanded = null
         getTile(id).activity = false
       } else {
         if (S.collapsed.has(id) && !canCollapse(id)) S.collapsed.delete(id)
@@ -109,13 +109,13 @@ export function swap(a: TileId, b: TileId) {
         S.selected.delete(id)
       }
     }
-    if ((S.active === a || S.active === b) && location(S.active) === 'shelved') focusNext()
+    if ((S.active === a || S.active === b) && (location(S.active) === 'shelved' || hidden(S.active))) focusNext()
     else render()
   })
 }
 
 // `tie replace` (CLI.md): `id` (waiting on the shelf) takes `old`'s exact place: its leaf,
-// float rect and z-order, or shelf index, with its state there (active, zoomed, collapsed, pinned,
+// float rect and z-order, or shelf index, with its state there (active, expanded, collapsed, pinned,
 // revealed); not its custom title / icon. Then `old` closes (scripted: no question). `old` gone (the
 // user closed it) or not in `id`'s tab: nothing, `id` stays where it is. `focus`: `id` takes input
 // even if `old` didn't have it (shelved: pinned, as `tie focus`).
@@ -130,7 +130,7 @@ export function replaceTile(old: TileId, id: TileId, o: { focus?: boolean } = {}
     S.floats = S.floats.map((f) => (f.id === old ? { ...f, id } : f))
     S.shelf = S.shelf.map((x) => (x === old ? id : x))
     if (S.collapsed.has(old)) S.collapsed.add(id)
-    if (S.zoomed === old) S.zoomed = id
+    if (S.expanded === old) S.expanded = id
     if (S.pinned === old) S.pinned = id
     if (S.revealed === old) S.revealed = id
     S.mru = S.mru.filter((m) => m !== id).map((m) => (m === old ? id : m))
@@ -254,14 +254,14 @@ export function moveToSpace(id: TileId, spaceId: string, o: { activate?: boolean
 
 // `focus: false`: the user clicked into a field of the tile's own chrome (nav bar location); the
 // mousedown focuses it, `refocus` would hand the keys to the content instead.
+// A tile hidden under an expanded one (LAYOUT.md "Expand") never becomes active: the input stays
+// where it is (it was on that tile, or nowhere: the most recent shown tile, focusNext).
 export function activate(id: TileId, o: { focus?: boolean } = {}): void {
   const sp = spaceOf(id)
   if (sp && sp.id !== S.current) return withSpace(sp.id, () => activate(id, o))
   getTile(id)
+  if (hidden(id)) return !S.active || S.active === id ? focusNext() : render()
   S.selected.clear() // a selection means nothing active (SHELF.md "Selection")
-  // Zoom ends when a tile it squashed (slotted zoom) or covers (floating zoom: the board) becomes
-  // active. Floats stay above a slotted zoom: activating one keeps it.
-  if (S.zoomed && S.zoomed !== id && (squashed(id) || (location(S.zoomed) === 'floating' && location(id) !== 'shelved'))) S.zoomed = null
   S.active = id
   getTile(id).pinged = false
   S.mru = [id, ...S.mru.filter((m) => m !== id)]
@@ -285,15 +285,16 @@ export function setPing(id: TileId, on: boolean) {
 // Keys go to the active tile, or nowhere if it can't take them (collapsed, not started).
 export function refocus() {
   const t = S.active ? S.tiles.get(S.active) : undefined
-  if (t && !S.collapsed.has(t.id) && t.surface.focus()) return
+  if (t && !shownCollapsed(t.id) && t.surface.focus()) return
   ;(document.activeElement as HTMLElement | null)?.blur()
 }
 
-// After close/shelve: most recently used tile still on the board.
+// After close/shelve: most recently used tile still on the board, and shown (not hidden under an
+// expanded tile).
 export function focusNext() {
   const next = S.mru.find((m) => {
     const l = location(m)
-    return l === 'slotted' || l === 'floating'
+    return (l === 'slotted' || l === 'floating') && !hidden(m)
   })
   if (next) activate(next)
   else {
@@ -307,20 +308,24 @@ export function canCollapse(id: TileId): boolean {
   return l === 'floating' || (l === 'slotted' && parentDir(S.tree, id) !== null)
 }
 
+// The expanded tile: nothing (shown full size, its collapse kept for after; LAYOUT.md "Expand").
 export function toggleCollapse(id: TileId) {
+  if (S.expanded === id) return
   if (S.collapsed.has(id)) S.collapsed.delete(id)
   else if (canCollapse(id)) S.collapsed.add(id)
-  if (S.zoomed === id) S.zoomed = null
   render()
   if (S.active === id && S.current === S.visible) refocus()
 }
 
-export function toggleZoom(id: TileId) {
+// Expand (LAYOUT.md "Expand"): the tile drawn over the board, the layout under it untouched and
+// hidden; again: unexpand. Board tiles only (slotted, floating); one per space. Active either way.
+export function toggleExpand(id: TileId) {
   const l = location(id)
   if (l !== 'slotted' && l !== 'floating') return
-  S.zoomed = S.zoomed === id ? null : id
-  S.collapsed.delete(id)
-  activate(id)
+  inTileSpace(id, () => {
+    S.expanded = S.expanded === id ? null : id
+    activate(id)
+  })
 }
 
 export function pin(id: TileId | null) {

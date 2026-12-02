@@ -268,7 +268,7 @@ export async function boxOf(ctx, selector) {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2, box: b }
 }
 
-// Title bar points: the title's text (double-click = rename), the empty bar after it (double-click = zoom).
+// Title bar points: the title's text (double-click = rename), the empty bar after it (double-click = expand).
 export const titleText = (ctx, id) => boxOf(ctx, `.tile[data-id="${id}"] .titlebar .title`)
 export const titleSpace = (ctx, id) => boxOf(ctx, `.tile[data-id="${id}"] .titlebar .spacer`)
 

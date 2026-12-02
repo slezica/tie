@@ -21,14 +21,16 @@ function box(t, ch) {
       const edgeX = x === x0 || x === x1
       grid[y][x] = edgeY && edgeX ? '+' : edgeY ? ch.h : edgeX ? ch.v : ' '
     }
-  const flags = [t.active && '*', t.collapsed && 'collapsed', t.zoomed && 'zoomed', t.state === 'floating' && 'float', t.pinned && 'pinned']
+  const flags = [t.active && '*', t.collapsed && 'collapsed', t.expanded && 'expanded', t.state === 'floating' && 'float', t.pinned && 'pinned']
   const label = ` ${t.id} ${t.title} ${flags.filter(Boolean).join(' ')} `.slice(0, Math.max(0, x1 - x0 - 1))
   if (y0 + 1 <= y1 && x1 - x0 > 2) [...label].forEach((c, i) => (grid[y0 + 1][x0 + 1 + i] = c))
 }
 
-const order = { slotted: 0, floating: 1, shelved: 2 }
-const visible = r.tiles.filter((t) => t.rect && (t.state !== 'shelved' || t.pinned)).sort((a, b) => order[a.state] - order[b.state] || a.zoomed - b.zoomed)
-for (const t of visible) box(t, t.state === 'slotted' && !t.zoomed ? { h: '-', v: '|' } : { h: '=', v: '‖' })
+// Drawing order = layers: slotted, the expanded tile, floats, shown shelved tiles. Tiles hidden under
+// an expanded one: not drawn.
+const order = (t) => (t.expanded ? 0.5 : { slotted: 0, floating: 1, shelved: 2 }[t.state])
+const visible = r.tiles.filter((t) => t.rect && !t.hidden && (t.state !== 'shelved' || t.pinned)).sort((a, b) => order(a) - order(b))
+for (const t of visible) box(t, t.state === 'slotted' && !t.expanded ? { h: '-', v: '|' } : { h: '=', v: '‖' })
 
 console.log(grid.map((row) => row.join('')).join('\n'))
 const shelf = r.shelf.map((id) => {

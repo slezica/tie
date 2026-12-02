@@ -594,8 +594,14 @@ body.tile-drag #tab-add.drop {
 .tile.floating {
   box-shadow: 0 12px 40px var(--shadow), 0 0 0 1px var(--fg-a);
 }
-.tile.floating.zoomed {
-  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--bg) 60%, transparent);
+/* Expand (LAYOUT.md "Expand"): the slotted tiles under the expanded one are not drawn and take no
+   pointer (no bleed past its rounded corners); laid out as usual, never unmounted (terminals run). */
+.tile.hidden {
+  visibility: hidden;
+}
+/* An expanded float looks as the expanded slotted tile: no float shadow. */
+.tile.floating.expanded {
+  box-shadow: none;
 }
 
 .titlebar {
@@ -811,6 +817,14 @@ body.tile-drag #tab-add.drop {
   color: var(--text);
   background: var(--fg-b);
 }
+/* The expanded tile's unexpand button: the only indicator of an expansion. */
+.tile.expanded .btn.expand {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.tile.expanded .btn.expand:hover {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
 
 .body {
   flex: 1;
@@ -972,8 +986,8 @@ body.tile-drag #tab-add.drop {
 .tile.collapsed-v .titlebar .icon {
   writing-mode: horizontal-tb;
 }
-.tile.collapsed-v .btn.zoom svg {
-  transform: rotate(90deg); /* collapse / expand: never rotated (their axis is picked in render.ts) */
+.tile.collapsed-v .btn.expand svg {
+  transform: rotate(90deg); /* collapse / uncollapse: never rotated (their axis is picked in render.ts) */
 }
 /* Pill along the strip: its fixed height becomes its width. */
 .tile.collapsed-v .titlebar .pill {
@@ -1177,6 +1191,14 @@ body.resizing-col { cursor: row-resize; }
   font-weight: 600;
   pointer-events: none;
   white-space: nowrap;
+}
+/* Over a board that takes no drop (a tile is expanded: drag.ts): a "forbidden" sign first. */
+#ghost .no-drop {
+  display: none;
+  color: var(--red);
+}
+#ghost.forbidden .no-drop {
+  display: flex;
 }
 
 /* Shelf strip and template list: square icon slots in their bars. The shelf is where shelved tiles
@@ -1539,7 +1561,7 @@ body.tile-drag .bar.v #tab-add {
 /* The board's edges against the bars while no tile is slotted (body.bare, render.ts): a slotted
    tile's border draws them otherwise (the tree fills the board), so the bars' edges look the same
    with and without tiles. Only the sides with a shown bar; on the board's own edge pixels (where a
-   tile's 1 px border sits); below every tile (floats, a zoomed float). Two layers, as a tile's border
+   tile's 1 px border sits); below every tile (floats, an expanded float). Two layers, as a tile's border
    is drawn: --border over the tile's background (::before), so the pixels match. */
 #board-edge {
   position: absolute;

@@ -8,6 +8,7 @@ export type Action =
   | 'focus-left' | 'focus-right' | 'focus-up' | 'focus-down'
   | 'swap-left' | 'swap-right' | 'swap-up' | 'swap-down' // with the tile focus-* would reach
   | 'toggle-shelf' // shelve the active tile; shown shelved: unshelve
+  | 'toggle-expand' // expand the active tile (over the board); expanded: unexpand
   | 'close-tile'
   | 'new-tab' | 'close-tab' | 'next-tab' | 'prev-tab'
   | 'nav-back' | 'nav-forward' | 'nav-reload' | 'nav-location' // active tile's navigation (Surface.nav); no-op elsewhere
@@ -40,6 +41,7 @@ export const ACTIONS: readonly ActionSpec[] = [
   { id: 'swap-up', label: 'Swap up', chord: 'Cmd+Shift+Up' },
   { id: 'swap-down', label: 'Swap down', chord: 'Cmd+Shift+Down' },
   { id: 'toggle-shelf', label: 'Shelve / unshelve tile', chord: 'Cmd+S' },
+  { id: 'toggle-expand', label: 'Expand / unexpand tile', chord: 'Cmd+E' },
   { id: 'close-tile', label: 'Close tile', chord: 'Cmd+W' },
   { id: 'new-tab', label: 'New tab', chord: 'Cmd+T' },
   { id: 'close-tab', label: 'Close tab', chord: 'Cmd+Shift+W' },

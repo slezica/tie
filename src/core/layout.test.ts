@@ -357,33 +357,7 @@ describe('compute', () => {
     expect(l.tiles.get('b')).toMatchObject({ x: 10, w: 90 })
   })
 
-  it('zoom: siblings squashed to bars along the path, subtree leaves share one bar', () => {
-    // row[a, col[b, row[c, d]]], zoomed c
-    let t: Node = insert(leaf('a'), 'a', 'r', 'b')
-    t = insert(t, 'b', 'b', 'c')
-    t = insert(t, 'c', 'r', 'd')
-    const l = compute(t, area, { ...opts, zoomed: 'c', collapsed: new Set(['c', 'd']) })
-    expect(l.tiles.get('a')).toMatchObject({ x: 0, y: 0, w: 10, h: 100, collapsed: 'vertical' })
-    expect(l.tiles.get('b')).toMatchObject({ x: 10, y: 0, w: 90, h: 10, collapsed: 'horizontal' })
-    expect(l.tiles.get('c')).toMatchObject({ x: 10, y: 10, w: 80, h: 90, collapsed: 'none' })
-    expect(l.tiles.get('d')).toMatchObject({ x: 90, y: 10, w: 10, h: 90, collapsed: 'vertical' })
-    expect(l.borders).toHaveLength(0)
-    // zoomed a: the col[b, row[c, d]] subtree is one strip, its three leaves stacked equally
-    const m = compute(t, area, { ...opts, zoomed: 'a' })
-    expect(m.tiles.get('a')).toMatchObject({ x: 0, w: 90, h: 100, collapsed: 'none' })
-    for (const [i, id] of ['b', 'c', 'd'].entries()) {
-      expect(m.tiles.get(id)).toMatchObject({ x: 90, w: 10, collapsed: 'vertical' })
-      expect(m.tiles.get(id)!.y).toBeCloseTo((i * 100) / 3)
-      expect(m.tiles.get(id)!.h).toBeCloseTo(100 / 3)
-    }
-  })
-
-  it('zoom: a tile not in the tree (floating) leaves the layout alone', () => {
-    const t = insert(leaf('a'), 'a', 'r', 'b')
-    expect(compute(t, area, { ...opts, zoomed: 'f' })).toEqual(compute(t, area, opts))
-  })
-
-  it('keeps last child expanded if all are collapsed', () => {
+  it('keeps last child uncollapsed if all are collapsed', () => {
     const t = insert(leaf('a'), 'a', 'r', 'b')
     const l = compute(t, area, { ...opts, collapsed: new Set(['a', 'b']) })
     expect(l.tiles.get('b')!.collapsed).toBe('none')
@@ -541,21 +515,15 @@ describe('insertGroup', () => {
     expect(r.get('g2')).toMatchObject({ x: 500, y: 450, w: 500, h: 150 })
   })
 
-  it('zoom ignored: the area is measured as the unzoomed board', () => {
-    const t = insert(leaf('a'), 'a', 'b', 'b')
-    // Zoomed a: b would be a squashed bar; the group still takes b's lower half, side by side.
-    expect(insertGroup(t, 'b', 'b', ['g1', 'g2'], board, { ...o, zoomed: 'a' })).toEqual(insertGroup(t, 'b', 'b', ['g1', 'g2'], board, o))
-  })
-
   it('collapsed siblings count; a moved collapsed first id does not', () => {
-    // a over b, b collapsed: right of a is 500 x 590 (tall: stacked); expanded b, 500 x 300 (wide).
+    // a over b, b collapsed: right of a is 500 x 590 (tall: stacked); uncollapsed b, 500 x 300 (wide).
     const t = insert(leaf('a'), 'a', 'b', 'b')
     const bar = insertGroup(t, 'a', 'r', ['g1', 'g2'], board, { ...o, collapsed: new Set(['b']) }) as any
     expect(bar.children[0].children[1]).toMatchObject({ dir: 'col' })
     const open = insertGroup(t, 'a', 'r', ['g1', 'g2'], board, o) as any
     expect(open.children[0]).toMatchObject({ dir: 'row' })
     expect(leaves(open.children[0])).toEqual(['a', 'g1', 'g2'])
-    // g1 collapsed where it was (under a): measured expanded at its new place (500 x 300 on a
+    // g1 collapsed where it was (under a): measured uncollapsed at its new place (500 x 300 on a
     // 1000 x 300 board: side by side), not as a 10 px strip (stacked).
     const wide = { x: 0, y: 0, w: 1000, h: 300 }
     const moved = insertGroup(insert(leaf('a'), 'a', 'b', 'g1'), 'a', 'r', ['g1', 'g2'], wide, { ...o, collapsed: new Set(['g1']) })

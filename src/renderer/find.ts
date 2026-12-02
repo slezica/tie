@@ -4,7 +4,7 @@
 // `find`) opens it or takes the focus back to it; in the box Enter = next, Shift+Enter = previous
 // (both wrap), Esc dismisses (only while the box has focus), cmd+F selects the query.
 // Record: journal/2026-12-01-tile-search.md (U*, A*).
-import { S, debug, type Tile } from './state'
+import { S, debug, shownCollapsed, type Tile } from './state'
 import type { TileId } from '@core/layout'
 import { ICON } from './icons'
 import { refocus } from './ops'
@@ -90,7 +90,7 @@ function showCount(b: Box) {
 // tile: nothing (U9). Closed: opens with the last query selected (U6) and searches it again; open:
 // the focus back to the box, query selected (U7). The selection in the tile is ignored (U8).
 export function openFind(t: Tile) {
-  if (!t.surface.find || t.error || S.collapsed.has(t.id)) return
+  if (!t.surface.find || t.error || shownCollapsed(t.id)) return
   const b = boxes.get(t.id) ?? create(t)
   if (!b.open) {
     b.open = true
