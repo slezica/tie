@@ -4,10 +4,11 @@ import { refocus } from './ops'
 
 export const editing = (el: Element | null | undefined) => !!el?.classList.contains('editing')
 
-// `value`: the text to start from, selected. Enter / focus leaving: `apply(text)` if it changed
-// (whitespace collapsed; empty → null = automatic). Escape: nothing. `input`: after each edit (the
+// `value`: the text to start from, selected. Enter / focus leaving (accepted): `apply(text)` if it
+// changed (whitespace collapsed; empty → null = automatic), else `keep()` (the owner puts back the
+// title as the edit began: an accepted edit wins over changes made meanwhile). Escape: nothing. `input`: after each edit (the
 // element may have resized); `done`: always, last (the owner writes the title back).
-export function editInline(el: HTMLElement, value: string, apply: (v: string | null) => void, o: { input?: () => void; done?: () => void } = {}) {
+export function editInline(el: HTMLElement, value: string, apply: (v: string | null) => void, o: { keep?: () => void; input?: () => void; done?: () => void } = {}) {
   if (editing(el)) return
   el.classList.add('editing')
   el.contentEditable = 'plaintext-only'
@@ -25,6 +26,7 @@ export function editInline(el: HTMLElement, value: string, apply: (v: string | n
     el.removeAttribute('contenteditable')
     el.scrollLeft = 0
     if (commit && v !== value) apply(v || null)
+    else if (commit) o.keep?.()
     o.done?.()
     if (keys) refocus()
     else if (document.activeElement === el) el.blur()

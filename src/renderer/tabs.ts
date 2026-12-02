@@ -195,7 +195,12 @@ export function renameTab(id: string) {
   const sp = space(id)
   const el = tabEls.get(id)?.querySelector('.tab-title') as HTMLElement | null
   if (!sp || !el) return
-  editInline(el, sp.customTitle ?? tabTitle(sp), (v) => setTabMeta(id, { title: v }), { input: renderTabs, done: renderTabs })
+  const was = sp.customTitle
+  editInline(el, was ?? tabTitle(sp), (v) => setTabMeta(id, { title: v }), {
+    keep: () => sp.customTitle !== was && setTabMeta(id, { title: was ?? null }),
+    input: renderTabs,
+    done: renderTabs,
+  })
 }
 
 function createTabEl(id: string): HTMLElement {

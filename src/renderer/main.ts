@@ -82,7 +82,9 @@ function onTitleClick(id: string, onText: boolean) {
 function renameAtTitle(id: string) {
   const t = S.tiles.get(id)
   if (!t) return
-  editInline(t.el.querySelector('.title') as HTMLElement, t.customTitle ?? displayTitle(t), (v) => S.tiles.has(id) && setMeta(id, { title: v }), {
+  const was = t.customTitle
+  editInline(t.el.querySelector('.title') as HTMLElement, was ?? displayTitle(t), (v) => S.tiles.has(id) && setMeta(id, { title: v }), {
+    keep: () => S.tiles.has(id) && t.customTitle !== was && setMeta(id, { title: was ?? null }),
     done: () => S.tiles.has(id) && refreshTitle(t),
   })
 }

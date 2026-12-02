@@ -68,6 +68,17 @@ export default async (ctx, h) => {
   h.assert((await field(titleSel)).text === 'from cli' && (await titleOf(a)) === 'from cli', 'Escape: nothing renamed, title shown')
   h.assert(await inTerminal(), 'Escape: keyboard back in the terminal')
 
+  // Accepted: the edit wins over a change made meanwhile; unchanged text: the title as the edit began.
+  for (const [typed, want] of [['kept', 'kept'], [null, 'kept']]) {
+    await edit(titleSel, await h.titleText(ctx, a))
+    if (typed) await kb.type(typed)
+    await ctx.tie('set', '--tile', a, '--title', 'meanwhile')
+    await h.waitFor(ctx, async () => (await titleOf(a)) === 'meanwhile', 'title set meanwhile')
+    await kb.press('Enter')
+    await ended(titleSel)
+    h.assert((await titleOf(a)) === want && (await field(titleSel)).text === want, `accepted edit wins (${typed}): ${await titleOf(a)}`)
+  }
+
   // Focus leaving (a click into the terminal) applies.
   await edit(titleSel, await h.titleText(ctx, a))
   await kb.type('by blur')
