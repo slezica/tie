@@ -6,12 +6,13 @@
 
 - `place(id, placement)` (`ops.ts`): `detach` from anywhere, insert, `activate` (shelf: `focusNext` if it was active).
 - Placement: `{type:'slot', at, side}` | `{type:'float', rect?}` | `{type:'shelf', index?}`.
-- `detach` clears the tile's collapse, zoom, pin, reveal, selection.
+- `detach` clears the tile's collapse, expand, pin, reveal, selection.
 - `swap(a, b)` (`ops.ts`): exchange two tiles' locations, same space only (else no-op, debug log). Any pair: slot ↔ slot (leaf ids, `swapLeaves`: sizes and donors stay with the positions), slot ↔ float (the slotted tile takes the float's rect and z-order), float ↔ float, shelf ↔ anything (shelf index).
-  - Each tile keeps its own collapse / zoom where the new place allows (`canCollapse`); onto the shelf: collapse, zoom, activity cleared; off the shelf: pin, reveal, selection cleared.
+  - Each tile keeps its own collapse / expand where the new place allows (`canCollapse`); onto the shelf: collapse, expand, activity cleared; off the shelf: pin, reveal, selection cleared.
+  - Active tile left hidden under an expanded one ("Expand"): `focusNext`.
   - Active tile stays active; moved to the shelf: `focusNext`.
   - Keys: `cmd+shift+arrows`; mouse: a tile dropped on a slotted tile's center zone (`INPUT.md` "Drop targets"); CLI: `tie move --swap`.
-- `replaceTile(old, id)` (`ops.ts`, `tie replace`, `CLI.md`): `id` takes `old`'s place (leaf via `replaceLeaf`, float rect + z-order, shelf index) and state (active, zoomed, collapsed, pinned, revealed), then `old` closes (`closeTile`). Same space only (else no-op, debug log).
+- `replaceTile(old, id)` (`ops.ts`, `tie replace`, `CLI.md`): `id` takes `old`'s place (leaf via `replaceLeaf`, float rect + z-order, shelf index) and state (active, expanded, collapsed, pinned, revealed), then `old` closes (`closeTile`). Same space only (else no-op, debug log).
 - `displaceTile(old, kind, opts)` (`ops.ts`): a new tile takes slotted `old`'s exact leaf, `old` moves to the end of the shelf (just shelved: not revealed, not pinned); the new tile is active. Built as open-shelved + `swap` + `activate`. Mouse: a template or OS file dropped on a tile's center zone.
 - `moveToSpace(id, spaceId)` (`ops.ts`): into another space (drop onto its tab, `TABS.md`): `detach`, then `place(besidePlacement(null))` there (active in that space); the source space `focusNext`s if it was active there, and closes if emptied. Same space: shelved → unshelved beside; else no-op. `{activate: false}` (CLI `--tab` into the visible tab): as `place`.
 
@@ -38,7 +39,7 @@
 
 `insertGroup(root, at, side, ids, board, opts)`: how several tiles land on the board together (shelf group: `cmd+S`, "Move N to tab", drag; `ops.ts` `placeGroup`).
 
-- Area: what `insert(root, at, side, ids[0])` gives that tile, measured with `compute` in `board` with `opts` (the board's `layoutOpts()`, zoom ignored). Empty tree: the whole board.
+- Area: what `insert(root, at, side, ids[0])` gives that tile, measured with `compute` in `board` with `opts` (the board's `layoutOpts()`). Empty tree: the whole board.
 - Split evenly along the area's longer side (`w >= h`: `row`, side by side; else `col`, stacked), in order.
 - Normalized: a group in the parent's direction merges into it (shares multiply); the other children's shares are those of a single insert.
 - Donors: every group leaf has the target (`at`) as donor: closing all, in any order, gives the target its space back.
@@ -46,9 +47,8 @@
 
 `compute()`:
 
-- Collapsed leaf: `--title-h` thick; others share the rest by size. All collapsed: last stays expanded.
-- Borders only between two non-collapsed siblings; none while zoomed.
-- `zoomed` (a leaf of the tree): at each split down to it, every other child shrinks to one bar; a squashed subtree shows its leaves as collapsed bars sharing that bar equally (document order). `collapsed` ignored.
+- Collapsed leaf: `--title-h` thick; others share the rest by size. All collapsed: last stays uncollapsed.
+- Borders only between two non-collapsed siblings (none drawn while a tile is expanded: "Expand").
 
 ## Floats
 
@@ -63,21 +63,29 @@
 - Shape: slotted in `col` → bar (`collapsed-h`); in `row` → vertical strip, rotated title (`collapsed-v`); floating → title bar (`collapsed-h`).
 - Button arrows follow the shrinking axis: horizontal in `row`, vertical in `col` / floating (`render.ts` `setButtons`). Kind icon stays upright on the strip.
 - Not for a root slotted tile or shelved tiles (button hidden). Slotted tile left without siblings: collapse cleared.
-- Expand: title click, button, `tie focus`.
+- Uncollapse: title click, button, `tie focus`.
+- The expanded tile: shown full size, its collapse kept ("Expand").
 
-## Zoom
+## Expand
 
-- Slotted or floating only. Clears the tile's collapse. Toggle: button, title bar double-click (off the title's text: that renames, `INPUT.md` "Rename").
-- Slotted: the tile takes the board; the other slotted tiles are squashed to bars (`compute` `zoomed`; `squashed(id)`, `state.ts`), a map of the tab. Derived at layout time: `S.collapsed` untouched, unzoom gives every tile its size and collapse back. Floats stay, above.
-- Squashed bar: no collapse button; zoom button moves the zoom there; close closes it (zoom kept); buttons don't activate on pointerdown (`main.ts`). A click elsewhere on it activates it: unzoom. Drop target as a collapsed tile (swap).
-- Floating: covers the board (z 1000, the rest dimmed), nothing squashed.
-- Unzoom on activation: a squashed tile (click, focus keys, `tie focus`, new tile); under a floating zoom, any board tile. A float over a slotted zoom: zoom kept. Pinning a shelved tile: kept.
+A tile drawn over the board, the layout under it untouched and hidden (`S.expanded`, per space).
+
+- Slotted or floating. One per space, kept across tab switches. Toggle (`toggleExpand`, `ops.ts`; the tile becomes active either way): title-bar button, title bar double-click (off the title's text: that renames, `INPUT.md` "Rename"), `cmd+E` (`toggle-expand`, the active tile). A sole slotted tile too.
+- Rect: what a single slotted tile gets (the board: `boardRect()`, padding kept). Layer: `Z.expanded` 8, above the borders (5), below the floats (10+i): every other float stays above it and usable (moved, resized, activated: the expansion stays). A float keeps its own rect for after.
+- The layout is computed as if nothing were expanded (`compute` knows nothing of it): only the expanded tile's rect is overridden (`render.ts`). The other slotted tiles keep their rects, hidden (`hidden(id)`, `state.ts`; `.tile.hidden`: `visibility: hidden`: not drawn, no pointer, no bleed past the rounded corners; never unmounted: terminals run, grids unchanged). Resize borders not drawn. No animation.
+- Indicator: the expanded tile's button only (unexpand icon, accent: `.tile.expanded .btn.expand`).
+- Collapse: a collapsed tile can be expanded: shown full size, collapse button hidden, a title click doesn't uncollapse it; its collapse stays in `S.collapsed` (`shownCollapsed`, `state.ts`) and is back on unexpand.
+- Focus never reaches a hidden tile: `activate` refuses one (the input stays; nothing active: `focusNext`); `focusNext` skips them; focus keys rank the expanded tile and the floats only (`keys.ts` `neighbor`); swap keys never move the expanded tile (floats among themselves). `tie focus` on a hidden tile: error, nothing changes (`CLI.md`).
+- New slotted tiles (split, `tie add`, template or file dropped onto a tab, OS file drop) land in the hidden layout, hidden; the expansion and the focus stay. A new float shows as usual. `tie move` works on the hidden layout, no focus change; a tile moved there is hidden.
+- Drags: the board takes no drop (`computeTarget`: `forbidden`, no preview; the ghost shows a forbidden sign); shift (float) drops still land, except for the expanded tile itself. Shelf and tab drops as usual; the expanded tile dropped there ends the expansion.
+- Ends: unexpand; the tile closed, shelved, moved to another tab (or within the board by `tie move`: `detach`). `replaceTile` passes it on.
+- Ping, activity on hidden tiles: nothing shown.
 
 ## Focus
 
 - `S.active`: per space. Null when no board tile is left, or with a shelf selection (`SHELF.md` "Selection"). A pinned shelved tile can be active.
 - `S.mru`: most recent first, updated by `activate()`.
-- After close or shelve: `focusNext()` = MRU tile still on the board.
+- After close or shelve: `focusNext()` = MRU tile still on the board, not hidden ("Expand").
 - `activate()` calls `refocus()` only if its space is visible.
 - `refocus()`: keys to the active tile; blur if none, collapsed, or it can't take them (`Surface.focus()` false: not started).
 - Empty board: hint "Drag a terminal from the templates, or press ⌘D".
@@ -108,7 +116,7 @@ Window chrome around the board (`renderer/bars.ts`, rules `core/bars.ts`; design
 - Vertical bars (`.bar.v`): a column; components stretch to the bar's width less `--pad` each side. Everything along y: tab rows (`TABS.md` "In a vertical bar"), shelf / template rows and their forms by width (`SHELF.md` "Forms"), drop slots, overflow, auto-scroll; reveal beside the item (`SHELF.md`). Dividers: templates on the side facing the shelf (top / bottom border); tabs overflow divider below the tabs.
   - Ends (S45, S48): against the title strip or the window, level with the board: the start group's first box starts at the board's top edge, the end group's last box ends at its bottom edge (a tile's outer box); padding max(0, `--board-pad` - the inset there): 0 against the strip, 6 against the window (borderless top, no bottom bar). Against a top / bottom bar (a junction divider): 1 px + `--slot-gap` (the divider's row, then the bar's item gap, 2 px). Never the bar's own `--pad`.
 - Junction dividers: where a side bar ends against a shown top / bottom bar, a 1 px line across it (`.bar.v::before` at its top with `has-top`, `::after` at its bottom with `has-bottom`): `--border` (tile borders; the templates divider's `--fg-c`), inset by `--pad` like the bar's rows (4 px in a narrow bar). On the board edge's pixel row: a tile there has its 1 px border on the same row (collinear, never doubled). The bar's end component clears it by `--slot-gap` (S48). None where only one of the two bars shows.
-- Board edge (`#board-edge`, design S41): while no tile is slotted (`body.bare`, `render.ts`: `S.tree` empty), the board's edges against the shown bars drawn as a tile's border: 1 px on the board's edge pixels, only the sides with a bar (`has-<bar>`). Two layers (`::before` `--tile-bg`, `::after` `--border`): the same pixels as a tile's border. Under every tile (floats, a zoomed float cover it); a slotted tile (its border draws the edge) hides it: never doubled. Level with the junction dividers.
+- Board edge (`#board-edge`, design S41): while no tile is slotted (`body.bare`, `render.ts`: `S.tree` empty), the board's edges against the shown bars drawn as a tile's border: 1 px on the board's edge pixels, only the sides with a bar (`has-<bar>`). Two layers (`::before` `--tile-bg`, `::after` `--border`): the same pixels as a tile's border. Under every tile (floats, an expanded float cover it); a slotted tile (its border draws the edge) hides it: never doubled. Level with the junction dividers.
 - Scrolling lists (tab list, shelf strip): `overflow.ts`, axis per the component's bar (`TABS.md` "Overflow"). No scroll anchoring (`overflow-anchor: none`): only Tie's code scrolls them (a ghost move mid-drag would shift the scroll and fight the auto-scroll).
 - Lookups: `bars()` (layout applied), `barOfComponent(c)`, `verticalComponent(c)`.
 
@@ -127,7 +135,7 @@ Design S19 to S24.
 - Shown size (`shownSize`): the stored one within today's limits. A window narrowed below a side bar's 30%: shown clamped, stored kept (back when the window grows). Choice: the user's size is not lost to a temporary small window.
 - Minimum 40 for every bar (S53): a stored size under it (an older file: 32, 48 were minimums) is clamped up at load. A side bar holding the tabs has no larger minimum (S54): at 40 a tab row shows one or two letters and the ellipsis ("n…", `TABS.md`); the user's choice, not the resizer's. A window too small (30% < 40): the minimum wins.
 - Resize: drag the bar's edge (`.bar-edge`, `INPUT.md`). Live: the bar, the board insets and every tile follow at each move. Double-click: the default size. Also in the edit mode ("Edit mode").
-- Edge strip: 6 px, 4 inside the bar and 2 over the board (tile borders, float handles keep the rest); z 1500 (above floats and a zoomed float, below reveals, previews, menus); in the edit mode 6600 / 6601 (above its root); `no-drag` (carved out of the bar's window drag region: after the bars in the DOM). Corners: top / bottom edges span the width and win (z 1501); side edges run between them. Lit (accent, as tile borders) while dragged; on hover only in the edit mode (normal use: the resize cursor says it; feel round 6).
+- Edge strip: 6 px, 4 inside the bar and 2 over the board (tile borders, float handles keep the rest); z 1500 (above floats and an expanded float, below reveals, previews, menus); in the edit mode 6600 / 6601 (above its root); `no-drag` (carved out of the bar's window drag region: after the bars in the DOM). Corners: top / bottom edges span the width and win (z 1501); side edges run between them. Lit (accent, as tile borders) while dragged; on hover only in the edit mode (normal use: the resize cursor says it; feel round 6).
 - CSS (`applySizes`, at each render, only on change): root `--size-<bar>` (shown px; `has-<bar>` maps it to `--bar-<bar>`), per bar `--k` (content scale); per side bar `.narrow` (its form) and `--kn` (its narrow scale).
 - Horizontal scale (S19, `barScale`): `--k` = size / 40, 1x at 40 to 1.5x at 60. Scaled (× `--k`): `--slot` (shelf items, templates, the "+" hint and ghost slots, `+` in a drag), glyphs, custom icons, dots, tab height (via the tab list's padding), paddings, radii, gaps, `+`, close button, tab list floor, text (tabs, brand, `+`). JS measures (drop pitch, reveal, overflow fades, ghost slots): no constant to change.
 - Side bars: `--k` 1 (tabs never scale); their shelf and templates in the narrow form scale by `--kn` (`narrowScale`, set per side bar; `SHELF.md` "Forms"): the same formula as `barScale` (S53): at the same size an icon, its slot and its room across are the same in a top / bottom bar and a narrow side bar (40: 28 px slot, 16 px glyph, 6 px each side; 50: 35, 20, 7.5; 60: 42, 24, 9). A narrow side bar sets its own `--pad` to 4 px (rows, dividers; not its ends: `--board-pad`): a 40 px bar holds the 1x slot.
@@ -190,9 +198,9 @@ board = { x: left, y: top, w: W - left - right, h: H - top - bottom }
 ## Rendering
 
 - `S.rects`: last rendered rects of the visible space (used by keys, driver, drag). Other spaces' tiles: `display: none`.
-- z-index: board edge auto (under `#tiles`), slotted 1, borders 5, floating 10+i, zoomed 1000, bar edges 1500 (top / bottom 1501), reveal 2000 (hovered +1, peak +2), preview 5000, ghost 5001, menu 6000, layout edit 6500 (bar edges 6600 / 6601 in it), settings 7000, dialog 7500.
+- z-index: board edge auto (under `#tiles`), slotted 1, borders 5, expanded 8, floating 10+i, bar edges 1500 (top / bottom 1501), reveal 2000 (hovered +1, peak +2), preview 5000, ghost 5001, menu 6000, layout edit 6500 (bar edges 6600 / 6601 in it), settings 7000, dialog 7500.
 - Layout is not persisted across restarts.
 
 ## Scenarios
 
-`layout-borders`, `layout-collapse-zoom`, `layout-displace`, `layout-drop`, `layout-float`, `layout-geometry`, `keys-swap`, `ping`. Edit mode: `settings-layout`, `settings-layout-drag`, `settings-layout-preview` (the others make room for the box; the result matches it; the free box follows the pointer, returns after a drop outside every bar). Edit mode labels: `settings-layout-labels`. Resize in the edit mode: `settings-layout-resize`. Bar sizes: `layout-bars-size` (edges, clamps, reset, restart), `layout-bars-scale` (scaling, forms, same icon at the same size in both orientations), `layout-bars-dividers` (junctions), `layout-bars-board-edge` (bare board), `layout-bars-ends` (side bar ends level with the board), `layout-bars-state` (bad files), `sec-state` (file mode, IPC payload).
+`layout-borders`, `layout-collapse`, `layout-expand`, `layout-displace`, `layout-drop`, `layout-float`, `layout-geometry`, `keys-swap`, `ping`. Edit mode: `settings-layout`, `settings-layout-drag`, `settings-layout-preview` (the others make room for the box; the result matches it; the free box follows the pointer, returns after a drop outside every bar). Edit mode labels: `settings-layout-labels`. Resize in the edit mode: `settings-layout-resize`. Bar sizes: `layout-bars-size` (edges, clamps, reset, restart), `layout-bars-scale` (scaling, forms, same icon at the same size in both orientations), `layout-bars-dividers` (junctions), `layout-bars-board-edge` (bare board), `layout-bars-ends` (side bar ends level with the board), `layout-bars-state` (bad files), `sec-state` (file mode, IPC payload).

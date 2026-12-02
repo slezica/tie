@@ -3,8 +3,8 @@
 ## Mouse map
 
 - Tile pointerdown: activate; a hover-revealed shelved tile pins instead (`SHELF.md`); hidden shelved tiles take no pointer. Clicks inside content frames and browser guests never reach the shell: the window blur + `activeElement` activate (or pin) instead (`initFrames`).
-- Title bar: drag = move; click on collapsed = expand; double-click (350 ms, `main.ts`): on the title's text = rename inline ("Rename"), elsewhere on the bar = toggle zoom; right-click = menu.
-- Title buttons: pin / unpin (shelf reveals only, `SHELF.md`) / collapse / zoom / close.
+- Title bar: drag = move; click on collapsed = uncollapse (not on the expanded tile); double-click (350 ms, `main.ts`): on the title's text = rename inline ("Rename"), elsewhere on the bar = expand / unexpand (`LAYOUT.md` "Expand"); right-click = menu.
+- Title buttons: pin / unpin (shelf reveals only, `SHELF.md`) / collapse / uncollapse (hidden on the expanded tile) / expand / unexpand / close. Tooltips name the action the click does.
 - Search box (`TILES.md` "Find"): a click into it activates the tile without handing the keys to its content (as the location field); its buttons never take focus.
 - Nav bar (kinds that navigate, `TILES.md`): back / forward / reload buttons (never take focus); location field (browser: editable; click into it selects all, type to replace, cmd+C copies, drag selects a range; Enter loads, Escape restores; refused input → dialog). A click there activates the tile without handing the keys to its content.
 - Border between slotted tiles: drag resizes neighbors; double-click equalizes all siblings at that split.
@@ -30,6 +30,7 @@
 | Slotted tile's center zone, template or OS file | no | New tile takes its exact leaf; it goes to the end of the shelf, just shelved (`displaceTile`, `ops.ts`); new tile active | target rect |
 | Slotted tile, edge band | no | Slot on that edge | resulting rect |
 | Dragged tile itself, elsewhere | - | Nothing | none |
+| Board while a tile is expanded (`LAYOUT.md` "Expand") | no; yes for the expanded tile | Nothing | none; the ghost shows a forbidden sign |
 
 - Zones of a slotted tile (`dropZone`, `core/layout.ts`): center rectangle = `CENTER_ZONE` (25%) of the tile's width and of its height, centered; around it four edge bands (trapezoids), nearest edge wins (normalized coords: the bands meet on the diagonals). The title bar has no role of its own: it is part of the top band (or the center, by geometry). A collapsed tile (all title bar) is all center for a dragged tile; for a template or file, the zones apply.
 - Floats are not targets; the slotted tile under them is.
@@ -72,6 +73,7 @@ Defaults below; setting `bindings` overrides them per action (`SETTINGS.md`).
 | `cmd+O` / `cmd+shift+O` | Open a file right / down of the active tile: the file picker ("File picker" below) from its cwd; the `file` template's drop, by key |
 | `cmd+←/→/↑/↓` | Focus neighbor |
 | `cmd+shift+←/→/↑/↓` | Swap the active tile with the neighbor `cmd+arrows` would focus (`swap`, `LAYOUT.md`); stays active. No neighbor: no-op |
+| `cmd+E` | Expand / unexpand the active tile (`LAYOUT.md` "Expand"); shelved: no-op |
 | `cmd+S` | Shelve the active tile; a shown (pinned / revealed) shelved active tile: back on the board beside the active / recent slotted tile (`besidePlacement`). Nothing active: no-op. Shelf selection: unshelves it (`SHELF.md` "Selection") |
 | `cmd+W` | Close active tile (busy: asks); its tab, if that emptied it and it isn't the only one (`TABS.md`); nothing active: no-op. Shelf selection: closes it, one question per busy tile |
 | `cmd+T` | New tab |
@@ -99,7 +101,7 @@ Defaults below; setting `bindings` overrides them per action (`SETTINGS.md`).
 - Open a file (`cmd+O` / `cmd+shift+O`, `file-right` / `file-down`): like split with the `file` template (`templateOpts`, `SHELF.md`). Empty board → root tile (picker from the active tile's cwd, if any, else `S.cwd`); active tile not slotted → no-op. Picker starts in the active tile's cwd, every kind (as split); cancel → nothing; not openable → modal. The tile must still be slotted after the picker, else nothing.
 - Inside the file picker: its own keys (below); shortcuts suspended (a `.dialog-backdrop` modal).
 - Quit (`quit` action, cmd+Q by default; matched by action, whatever its chord): blocked in main like the rest (repeats too), but works from text fields and over modals (`fields` mode); a focused capture field takes it. The renderer asks (`quit.ts`, `ARCHITECTURE.md` "Quit"); while any dialog is open: nothing.
-- Focus direction (i3-like, shared by focus and swap): `renderer/keys.ts` `neighbor()` collects candidates (visible slotted + floating tiles); ranking in `@core/focus` `neighbor` (unit-tested): center more than 1 px beyond the active one's; perpendicular overlap (yes first), gap along axis (overlapping: 0), perpendicular offset (rounded), MRU.
+- Focus direction (i3-like, shared by focus and swap): `renderer/keys.ts` `neighbor()` collects candidates (visible slotted + floating tiles; a tile expanded: it and the floats, never a hidden tile; swap never moves the expanded tile); ranking in `@core/focus` `neighbor` (unit-tested): center more than 1 px beyond the active one's; perpendicular overlap (yes first), gap along axis (overlapping: 0), perpendicular offset (rounded), MRU.
 - Shelf selection (`SHELF.md` "Selection"): `close-tile` and `toggle-shelf` act on it (`keys.ts` `run`); any other action clears it first (keys back to the most recent board tile), then runs. Escape clears it (window keydown, capture) unless a menu, modal, drag or text field takes it. Without a selection, Escape is untouched.
 
 ### Capture fields (`renderer/capture.ts`)

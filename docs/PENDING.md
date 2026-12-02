@@ -7,6 +7,7 @@
 - **I40**: Bindings on non-US layouts: untested (key names come from Electron's `input.key`: letters, `+` as its own key, dead keys). Not pressing.
 - **I4**: Exit dialog checkbox: restore tabs + layout on next launch. Variants and trade-offs to analyze first (terminal state, content tiles, scrollback).
 - **I5**: Review feature, binding and menu discoverability.
+- **I55**: Title-bar button and Bindings labels use the code terms (Expand / Unexpand, Collapse / Uncollapse). Revisit after testers; decouple UI wording from code names if needed.
 - **I42**: Icon set for tabs: a default glyph per tab (none today unless the user sets one). Needed for icon-only tabs in narrow vertical bars (`journal/2026-11-19-configurable-toolbars.md` D4).
 
 ## Alerts
@@ -74,7 +75,13 @@
 
 - **L38**: Shelf reveal (hover preview of a shelved tile) resizable, like a float (edge / corner handles), size remembered per tile; today fixed at 30% × 50% of the board (`revealSize()`, `SHELF.md`).
 
-- **L36**: Zoom (tile expansion): animate the expansion. Evaluate: activating a squashed bar moves the zoom there (accordion) instead of unzooming (today only its zoom button does, `LAYOUT.md` "Zoom").
+- **L51**: Expand indicator: only the expanded tile's accented unexpand button (`LAYOUT.md` "Expand"). Revisit after testers: is an expansion noticed (stronger cue, e.g. on the tab or the board edge)?
+
+- **L52**: New slotted tiles while a tile is expanded (split, `tie add`, drops onto a tab, OS file drops) land hidden; the expansion and the focus stay. Naive first: revisit after testers (unexpand, or show the new tile).
+
+- **L53**: Expand on a sole slotted tile: allowed (same rect; only the indicator changes). Revisit after testers.
+
+- **L54**: Ping / activity on tiles hidden under an expanded one: nothing shown (expand = focus). Revisit after testers (a cue on the expanded tile or the tab?).
 
 - **L41**: Closing a tile: if all its siblings have the same size along the split, share the freed space equally among them (never resized = the user means equal sizes). Today the freed space goes to the donor (the sibling it split from) when there is one, else to all siblings in proportion (`core/layout.ts` `remove`).
 

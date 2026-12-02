@@ -77,7 +77,7 @@ Vertical bars (left / right, S14, S15): one item per row, never side by side. Th
 - Hover reveal cleared on drag start, on a `cmd+click` selection, and when leaving the tab.
 - Reveal shows only the pin and close buttons.
 - Size: 30% × 50% of board (`revealSize()`), independent of item position: pty size never changes on hover. Shelved tiles stay laid out at this size while hidden.
-- z-order: reveal 2000 (hovered +1), above zoomed (1000) and floating tiles, browser guests included (`<webview>` composites in the DOM).
+- z-order: reveal 2000 (hovered +1), above the expanded tile and floating tiles, browser guests included (`<webview>` composites in the DOM).
 - `#peak`: arrow from the reveal toward the item, level with it (kept on the reveal's edge): down (bottom bar), `.up` (top), `.left` (left bar), `.right` (right bar). Accent when pinned (with the tile's accent border: the pin's only indicator).
 
 ## Selection

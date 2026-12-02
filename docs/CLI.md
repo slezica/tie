@@ -27,10 +27,10 @@ bin/tie → unix socket → main (socket.ts) → rpc:request → renderer (drive
 | `tie move [--tile id] --at <id> [--side s] \| --float \| --shelve` | Move |
 | `tie move [--tile id] --tab <tab\|new>` | Into another tab (Placement) |
 | `tie move [--tile id] --swap <id>` | Exchange places with a tile of the same tab (`swap`, `LAYOUT.md`) |
-| `tie focus [--tile id]` | Switch to its tab; expand + activate, or pin if shelved |
+| `tie focus [--tile id]` | Switch to its tab; uncollapse + activate, or pin if shelved. Hidden under an expanded tile: error `hidden: tile <id> is expanded in its tab`, nothing changes |
 | `tie ping [--tile id] [--clear]` | Attention mark (`LAYOUT.md`) |
 | `tie set [--tile id] [--title T] [--icon E]` | Custom title / icon (given fields only; `""` = automatic) |
-| `tie state` | Internal state of the targeted space: `tree`, `floats`, `shelf`, `collapsed`, `zoomed`, `active`, `mru`, `pinned`, `revealed`, `selected`, `barSizes` (`{stored, shown}`: bar sizes, `LAYOUT.md` "Bar sizes") (dev builds only: a packaged build answers `unknown method`; not in `--help`). Dev socket only (no CLI command): `bar-size {bar, px}` (`HARNESS.md`) |
+| `tie state` | Internal state of the targeted space: `tree`, `floats`, `shelf`, `collapsed`, `expanded`, `active`, `mru`, `pinned`, `revealed`, `selected`, `barSizes` (`{stored, shown}`: bar sizes, `LAYOUT.md` "Bar sizes") (dev builds only: a packaged build answers `unknown method`; not in `--help`). Dev socket only (no CLI command): `bar-size {bar, px}` (`HARNESS.md`) |
 | `tie frames` | Dev builds: window frame tree, answered by main (not in `--help`) |
 | `tie add probe [--root D]` | Dev builds: probe content tile (harness, `TILES.md`); root `D` (against the caller's cwd), else its cwd |
 | `tie add\|replace ... --id <id>` | Dev builds: the new tile's id (socket param `as`): `t` + 1–31 of `[a-z0-9]`, free; else `bad id: <id> (...)` / `id in use: <id>`. Packaged: `--id: dev builds only`. Harness only (`lifecycle` closes a tile in the same write as its `add`); not in `--help` |
@@ -55,6 +55,7 @@ bin/tie → unix socket → main (socket.ts) → rpc:request → renderer (drive
 4. Side: `--side`, else target's longer axis (`b` if taller, else `r`). Other values → `bad side: <s> (use l|r|t|b)`.
 
 - `--at` not slotted → `not on board: <id>`. `move` needs `--at`, `--float`, `--shelve`, `--tab` or `--swap`.
+- A tile expanded in the tab (`LAYOUT.md` "Expand"): a slot placement lands in the hidden layout, hidden; never activated, even with `--focus` (no error).
 
 ### `--tab <tab|new>` (`add`, `move`)
 
@@ -84,7 +85,7 @@ bin/tie → unix socket → main (socket.ts) → rpc:request → renderer (drive
    - Request: checks 1–4 (main: 1–3, `socket.ts` `replaceTarget`; renderer: 4 + the usual `add` checks), then the tile opens on the caller's shelf, hidden (no reveal, no activation). Reply: its info.
    - `bin/tie` keeps the connection (`unref`, no `end`), prints the id, exits; the kernel closes the socket.
    - Connection closed after the reply was written → main calls the renderer's `replaced {old, id, focus}`. Closed before (tie killed mid-request) → no replace, the tile stays shelved (logged `[rpc] replace dropped`).
-   - `replaceTile(old, id)` (`ops.ts`): `id` takes `old`'s leaf (`replaceLeaf`, `LAYOUT.md`), float rect + z-order, or shelf index, and its state there: active, zoomed, collapsed, pinned, revealed. Not custom title / icon. Then `closeTile(old)` (scripted: no question). `old` gone meanwhile, or `id` moved to another tab: nothing (logged).
+   - `replaceTile(old, id)` (`ops.ts`): `id` takes `old`'s leaf (`replaceLeaf`, `LAYOUT.md`), float rect + z-order, or shelf index, and its state there: active, expanded, collapsed, pinned, revealed. Not custom title / icon. Then `closeTile(old)` (scripted: no question). `old` gone meanwhile, or `id` moved to another tab: nothing (logged).
 7. Focus: the new tile activates iff the old one was active when tie exited, or `--focus` (shelved: pinned).
 8. One `replace` per connection.
 
@@ -97,13 +98,13 @@ bin/tie → unix socket → main (socket.ts) → rpc:request → renderer (drive
 
 ## `tie list`
 
-- Columns: `ID TAB STATE FLAGS TITLE`. TAB: 1-based position. FLAGS: `active`, `pinged`, `collapsed`, `zoomed`, `pinned`, `selected`, `exit=N`.
+- Columns: `ID TAB STATE FLAGS TITLE`. TAB: 1-based position. FLAGS: `active`, `pinged`, `collapsed`, `expanded`, `hidden`, `pinned`, `selected`, `exit=N`.
 - `--json`: `{board, tab (visible space id), tabs: [{id, title, current, active}], active, shelf (visible space), tiles: [TileInfo] (all spaces)}`.
 
 `TileInfo` (also returned by `add`, `replace`, `move`, `focus`, `ping`, `set`):
 
 - `id`, `kind`, `title`, `cwd` (the tile's: `DIRECTORIES.md`), `icon` (custom icon; `""` = automatic), `glyph` (built-in icon name, `icons.ts` `GLYPH`), `state` (`slotted|floating|shelved`), `tab` (space id).
-- `collapsed`, `zoomed`, `active`, `pinned`, `selected` (shelf selection, `SHELF.md` "Selection"), `pinged`: from the tile's own space.
+- `collapsed`, `expanded`, `hidden` (under the expanded tile, `LAYOUT.md` "Expand"), `active`, `pinned`, `selected` (shelf selection, `SHELF.md` "Selection"), `pinged`: from the tile's own space.
 - `exit`, `error`: or null.
 - `term: {cols, rows, pty: {cols, rows}, pid}`: xterm vs last size sent to the pty (null before spawn), pty pid (terminals).
 - `doc: {path, root, rev, zoom, missing, history: {index, length}}` (file view kinds; null until open).

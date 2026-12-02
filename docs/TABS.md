@@ -16,6 +16,7 @@ One tab per space, all in one renderer (`journal/2026-10-10-tabs-single-renderer
 - Activates the space's active tile (refocus), else blurs.
 - Clears the hover reveal and the shelf selection of the tab left.
 - Hidden spaces' tiles: `display: none`; terminals keep running, fit skipped.
+- An expanded tile (`LAYOUT.md` "Expand") is per space: each tab keeps its own across switches.
 
 ## Tab list
 
@@ -72,6 +73,7 @@ Tile and template drags (`drag.ts` `startDrag`; rows in `INPUT.md` "Drop targets
 - Bar space nearest the tabs (brand, the free space up to its midpoint with the shelf when both share the bar, all of it when the shelf is elsewhere): a new tab.
 - Tile → `moveToTab`: switch to the target tab, then `moveToSpace` (`ops.ts`): `detach`, `place(besidePlacement(null))` in the target space (root slot if its board is empty), active there; keys follow it. The source space: dropped from its `mru`, `focusNext` if it was active there; emptied, it closes like after `closeTile` (already hidden: just removed).
 - Same tab: a board tile = no target (no highlight); a shelf item = unshelved beside the active tile (as `cmd+S`).
+- Target tab with an expanded tile: a tile or template lands in its hidden layout, hidden; its expanded tile stays active (`LAYOUT.md` "Expand"). The expanded tile dropped onto another tab: the expansion ends.
 - Template → a new tile of its kind in that tab (or a new one), beside its active tile; the tab is shown. Cwd: that tab's active tile's (fresh `cwdOf`; none → `S.cwd`), every kind; new tab → `S.cwd` (`DIRECTORIES.md`). `file`: picker first (from that dir), cancel → nothing, no switch.
 - Feedback: `.tab.drop` / `#tab-add.drop` (accent border + `--accent-soft` fill, like the board's `#preview`). While any tile drag runs (`body.tile-drag`) `+` matches the shelf's "+" hint: a `--slot` square, `--slot-gap` from the last tab, dashed accent border. Outside drags: its usual look. No board preview.
 - CLI (`CLI.md` "Placement"): `tie move --tab <tab|new>`, `tie add --tab`: same placement (`moveToSpace`, `activate: false` into the visible tab), but the visible tab stays unless `--focus` (or the moved tile was the last of the tab on screen: the user follows it). `new`: an empty tab after the visible one, not shown (driver `addTab`; `newTab` would switch).

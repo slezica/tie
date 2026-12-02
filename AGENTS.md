@@ -5,7 +5,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 ## Guides
 
 - `docs/ARCHITECTURE.md`: processes, IPC, instances, startup, quit, build.
-- `docs/LAYOUT.md`: locations, slot tree, floats, collapse, zoom, focus, ping, bars (layout, drops on bars), geometry, rendering.
+- `docs/LAYOUT.md`: locations, slot tree, floats, collapse, expand, focus, ping, bars (layout, drops on bars), geometry, rendering.
 - `docs/SHELF.md`: the shelf (concept + strip), reveal/pin, selection, group drag, activity.
 - `docs/TABS.md`: spaces, `withSpace`, switching, tab list, overflow, drops onto tabs.
 - `docs/INPUT.md`: mouse, drops, drags, keys, file picker, menu, dialogs, closing, OS drops.
@@ -95,8 +95,8 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `html-bootstrap.ts`: inlined by main into html documents (handshake, pong, zoom, find, link / `window.open` requests, scroll keep). `markdown-it-plugins.d.ts`: plugin types.
 - `src/renderer/`:
   - `index.html`: static layers. `style.css`: tokens, spacing vars, all styles.
-  - `state.ts`: `S`, `Space`, `Tile`, geometry (`readGeometry`: insets `TOP` `BOTTOM` `LEFT` `RIGHT`; `boardRect`, `layoutOpts`, `shelfRect`, `revealSize`), `withSpace`, `location`, `spaceOf`, `debug()`.
-  - `ops.ts`: all mutations: place / swap / close / move, focus (`activate`, `refocus`), collapse / zoom / pin, shelf selection + group ops (`toggleSelected`, `placeGroup`, `floatGroup`, `shelveGroup`, `unshelveGroup`, `moveGroupToSpace`), `replaceTile` (`tie replace`), `displaceTile`, tile cwd (`contextOf`, `cwdOf`, `setCwd`). `render.ts`: `render()`: state → DOM.
+  - `state.ts`: `S`, `Space`, `Tile`, `hidden` / `shownCollapsed` (expand), geometry (`readGeometry`: insets `TOP` `BOTTOM` `LEFT` `RIGHT`; `boardRect`, `layoutOpts`, `shelfRect`, `revealSize`), `withSpace`, `location`, `spaceOf`, `debug()`.
+  - `ops.ts`: all mutations: place / swap / close / move, focus (`activate`, `refocus`; never a hidden tile), collapse / expand (`toggleExpand`) / pin, shelf selection + group ops (`toggleSelected`, `placeGroup`, `floatGroup`, `shelveGroup`, `unshelveGroup`, `moveGroupToSpace`), `replaceTile` (`tie replace`), `displaceTile`, tile cwd (`contextOf`, `cwdOf`, `setCwd`). `render.ts`: `render()`: state → DOM.
   - `tile.ts`: tile host: `createTile`, `mountTile`, title bar, `Host` for kinds, `showError`, `displayTitle` / `displayIcon`.
   - `find.ts`: search box per tile (`openFind`: action `find`; `closeFind`, `findFound` ← `Host.found`, `findInfo`: `tie state` find; `TILES.md` "Find").
   - `nav.ts`: `Nav` capability, nav bar (back / forward / reload / location), `navAction`, `focusLocation`.
@@ -108,7 +108,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
   - `external.ts`: `openExternal(url, from, note?)` (link-out confirm unless `confirmExternal` off, then main), `confirmFile` (file outside the document's folder).
   - `prefs.ts`: behaviour settings cached for synchronous reads (`confirmExternal`, `terminalTitle`, `gitignore`).
   - `files.ts`: `dropFiles`: OS file drops → viewer tiles.
-  - `drag.ts`: `track()`, `startDrag`, drop targets (group: `groupTarget`, `dropGroup`; previews `showPreviews`), border + float resize.
+  - `drag.ts`: `track()`, `startDrag`, drop targets (group: `groupTarget`, `dropGroup`; previews `showPreviews`; none on the board while a tile is expanded: `forbidden`, ghost sign), border + float resize.
   - `paste.ts`: guarded paste (`pasteInto`), paste / drop routing to `Surface.paste|drop`.
   - `picker.ts`: file picker `pickPath(startDir)` (path line, fuzzy rows over a `doc:walk`, `…` native dialog; `INPUT.md` "File picker").
   - `bars.ts`: the four bars: `applyBars` (components into their groups, empty bars hidden, `has-<bar>` classes, templates divider), `barDropAt` (which component takes a tile drop over a bar), `bars()`, `barOfComponent`, `verticalComponent`.
@@ -147,7 +147,7 @@ Full-screen Electron workspace: tabs of tiles (terminals; sandboxed content fram
 - Per-space fields, accessed on `S` (accessors onto `S.current`):
   - `tree`: `Leaf {id}` | `Split {dir: 'row'|'col', children, sizes}` (fractions). Normalized. Null when empty.
   - `floats: {id, x, y, w, h}[]`: board-relative px, last = topmost.
-  - `shelf: id[]`. `collapsed: Set`, `zoomed`, `active`, `mru`, `pinned` (reveal pinned), `revealed` (hovered), `selected: Set` (shelf selection, cmd+click; non-empty: nothing active; `SHELF.md` "Selection").
+  - `shelf: id[]`. `collapsed: Set`, `expanded` (drawn over the board, the other slotted tiles hidden: `hidden(id)`, `LAYOUT.md` "Expand"), `active`, `mru`, `pinned` (reveal pinned), `revealed` (hovered), `selected: Set` (shelf selection, cmd+click; non-empty: nothing active; `SHELF.md` "Selection").
 - `Space` also: `id` (`s` + 6 random chars, `@core/ids`), `customTitle`, `customIcon`.
 - Window chrome (`LAYOUT.md` "Bars"): `#titlebar` (traffic lights only; none when borderless), then bars `#bar-top|bottom|left|right` (`.group.start`, `.bar-space`, `.group.end`; empty: hidden). Components placed by the `bars` setting: tabs = `#brand` + `#tabs` (`#tab-list` scroller + `#tab-add`), shelf = `#shelf` (one `.item` per `S.shelf` entry, `shelfRect()` = its DOM box), templates = `#templates`. The shelf is a concept located in a bar, not a layout region. Board edge `#board-edge`: the bars' edges while no tile is slotted (`body.bare`). Left / right bars (`.bar.v`): everything along y; shelf and templates take a form by the bar's width (narrow: scaled icons; list: icon + title; `.narrow` from JS, `SHELF.md` "Forms").
 - Bar sizes (`LAYOUT.md` "Bar sizes"): per bar, stored (`renderer/barsize.ts`; main's UI state file `<instance>.ui.json`, not settings) and shown (window limits). Top / bottom 40..60 (40), content × `--k`; left / right 40 (holding the tabs too)..30% of the window (160), narrow form's shelf / templates × `--kn` (same scale as a horizontal bar of that size).
