@@ -67,7 +67,7 @@
 
 ## Zoom
 
-- Slotted or floating only. Clears the tile's collapse. Toggle: button, title bar double-click (off the title's text: that renames, `INPUT.md`).
+- Slotted or floating only. Clears the tile's collapse. Toggle: button, title bar double-click (off the title's text: that renames, `INPUT.md` "Rename").
 - Slotted: the tile takes the board; the other slotted tiles are squashed to bars (`compute` `zoomed`; `squashed(id)`, `state.ts`), a map of the tab. Derived at layout time: `S.collapsed` untouched, unzoom gives every tile its size and collapse back. Floats stay, above.
 - Squashed bar: no collapse button; zoom button moves the zoom there; close closes it (zoom kept); buttons don't activate on pointerdown (`main.ts`). A click elsewhere on it activates it: unzoom. Drop target as a collapsed tile (swap).
 - Floating: covers the board (z 1000, the rest dimmed), nothing squashed.

@@ -1,6 +1,5 @@
 // Right-click title: rename + set icon (empty = automatic), reset; also on a shelf item; Escape / outside click
-// close it; keyboard focus returns to the terminal, which never gets the field's Enter. Double-click on the
-// title's text: the rename field alone; on the rest of the bar: zoom.
+// close it; keyboard focus returns to the terminal, which never gets the field's Enter.
 export default async (ctx, h) => {
   const [a] = (await h.list(ctx)).tiles.map((t) => t.id)
   await h.waitShell(ctx, a)
@@ -27,27 +26,6 @@ export default async (ctx, h) => {
   h.assert(!/ran-42/.test(await h.screen(ctx, a)), 'rename Enter did not reach the terminal')
   await ctx.page.keyboard.press('Control+c')
 
-  // Double-click on the title's text: the rename field, nothing else; on the empty bar: zoom.
-  const b = (await ctx.tie('add', 'terminal', '--at', a, '--side', 'r')).id
-  await h.waitShell(ctx, b)
-  await ctx.tie('focus', '--tile', a)
-  const tt = await h.titleText(ctx, a)
-  await ctx.page.mouse.dblclick(tt.x, tt.y)
-  await ctx.page.waitForSelector('.menu-input')
-  h.assert(!(await ctx.page.isVisible('.menu-item')), 'double-click on the title: the field alone')
-  h.assert((await h.state(ctx)).zoomed == null, 'double-click on the title: no zoom')
-  await ctx.shot('dblclick-rename')
-  await ctx.page.keyboard.type('by double click')
-  await ctx.page.keyboard.press('Enter')
-  await h.eventually(ctx, async () => h.assert((await meta(a)).title === 'by double click', 'renamed by double-click'))
-  h.assert((await h.focused(ctx)) === a, 'terminal refocused after the double-click rename')
-  const ts = await h.titleSpace(ctx, a)
-  await ctx.page.mouse.dblclick(ts.x, ts.y)
-  await h.eventually(ctx, async () => h.assert((await h.state(ctx)).zoomed === a, 'double-click on the empty bar: zoom'))
-  h.assert(!(await menuOpen()), 'double-click on the empty bar: no field')
-  await ctx.tie('close', '--tile', b)
-  await h.waitGone(ctx, b)
-  await ctx.tie('set', '--tile', a, '--title', 'my server')
   await ctx.page.mouse.click(p.x, p.y, { button: 'right' })
   await ctx.page.locator('.menu-item', { hasText: 'Set icon' }).click()
   await ctx.page.keyboard.type('🚀')

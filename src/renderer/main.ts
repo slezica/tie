@@ -1,7 +1,7 @@
 import '@xterm/xterm/css/xterm.css'
 import { S, tie, location, squashed } from './state'
 import { render } from './render'
-import { openTile, activate, toggleCollapse, toggleZoom, pin } from './ops'
+import { openTile, activate, toggleCollapse, toggleZoom, pin, setMeta } from './ops'
 import { requestCloseTile } from './close'
 import { initTerminals } from './kinds/terminal'
 import { initFileViews } from './fileview'
@@ -11,7 +11,9 @@ import { initFrames } from './frame'
 import { reloadViewers } from './fileview'
 import { initGuests } from './guest'
 import { initShelf } from './shelf'
-import { initMenu, showRename, showTileMenu } from './menu'
+import { initMenu, showTileMenu } from './menu'
+import { editInline, editing } from './rename'
+import { displayTitle, refreshTitle } from './tile'
 import { startDrag, startFloatResize } from './drag'
 import { initDriver } from './driver'
 import { initSettings, settingsLoadDialog } from './settings'
@@ -54,6 +56,7 @@ tiles.addEventListener('pointerdown', (e) => {
   const target = e.target as HTMLElement
   const id = tileId(target)
   if (!id || !S.tiles.has(id)) return
+  if (editing(target.closest('.title'))) return // the rename field: the press is its own (caret, selection)
   if (location(id) !== 'shelved' || S.pinned === id) {
     // A button on a tile squashed by a zoom: no activation (it would unzoom and move the button
     // from under the pointer before the click); the button's action decides.
@@ -75,9 +78,13 @@ function onTitleClick(id: string, onText: boolean) {
   else if (double && location(id) !== 'shelved') toggleZoom(id)
 }
 
+// The title becomes the field (rename.ts); automatic title changes wait for its end.
 function renameAtTitle(id: string) {
-  const r = S.tiles.get(id)?.el.querySelector('.title')?.getBoundingClientRect()
-  if (r) showRename(id, r.left, r.bottom + 4)
+  const t = S.tiles.get(id)
+  if (!t) return
+  editInline(t.el.querySelector('.title') as HTMLElement, t.customTitle ?? displayTitle(t), (v) => S.tiles.has(id) && setMeta(id, { title: v }), {
+    done: () => S.tiles.has(id) && refreshTitle(t),
+  })
 }
 
 tiles.addEventListener('click', (e) => {

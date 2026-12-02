@@ -630,6 +630,21 @@ body.tile-drag #tab-add.drop {
   text-overflow: ellipsis;
   min-width: 0;
 }
+/* Inline rename (rename.ts): the title itself is the field. No ellipsis while typing (the caret
+   scrolls the text); room for the caret when empty. */
+.title.editing,
+.tab-title.editing {
+  min-width: 1ch;
+  text-overflow: clip;
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  border-radius: 3px;
+  background: var(--fg-a);
+  box-shadow: 0 0 0 3px var(--fg-a), 0 0 0 4px var(--accent);
+  color: var(--text);
+}
 .titlebar .status {
   flex: none;
   font-size: 11px;

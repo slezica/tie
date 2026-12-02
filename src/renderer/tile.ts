@@ -7,6 +7,7 @@ import { noteActivity } from './shelf'
 import { closeTile, setCwd } from './ops'
 import { createNavBar, refreshNav } from './nav'
 import { findFound, closeFind, disposeFind } from './find'
+import { editing } from './rename'
 
 export function displayTitle(t: Tile): string {
   return t.customTitle || t.surface.title()
@@ -83,7 +84,7 @@ export async function mountTile(t: Tile) {
 export function refreshTitle(t: Tile) {
   const title = displayTitle(t)
   const titleEl = t.el.querySelector('.title') as HTMLElement
-  titleEl.textContent = title
+  if (!editing(titleEl)) titleEl.textContent = title // being renamed: the field keeps its text (rename.ts)
   titleEl.title = (!t.customTitle && t.surface.tip?.()) || ''
   ;(t.el.querySelector('.icon') as HTMLElement).innerHTML = iconHtml(displayIcon(t))
   ;(t.el.querySelector('.status') as HTMLElement).textContent = t.exit === null ? '' : t.exit === 0 ? '✓' : `✗ ${t.exit}`

@@ -122,16 +122,6 @@ function prompt(label: string, value: string, apply: (v: string) => void) {
 
 const renamePrompt = (t: MetaTarget) => prompt('Title (empty = automatic)', t.customTitle ?? t.title, (v) => t.set({ title: v || null }))
 
-// The rename field alone, at a point (title double-click).
-export function showRename(id: TileId, x: number, y: number) {
-  const t = S.tiles.get(id)
-  if (!t) return
-  openMenu(x, y)
-  renamePrompt({ customTitle: t.customTitle, title: displayTitle(t), set: (m) => S.tiles.has(id) && setMeta(id, m) })
-  menuTile = id
-  keepInside()
-}
-
 export function showMetaMenu(t: MetaTarget, x: number, y: number) {
   openMenu(x, y)
 

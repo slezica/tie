@@ -3,6 +3,7 @@ import { S, newSpace, spaceOf, debug, type Space } from './state'
 import { render } from './render'
 import { activate, openTile, closeTile, moveToSpace, moveGroupToSpace, setEmptySpaceHandler } from './ops'
 import { showMetaMenu } from './menu'
+import { editInline, editing } from './rename'
 import { requestCloseTab } from './close'
 import { iconHtml } from './icons'
 import { ICON } from './icons'
@@ -134,7 +135,7 @@ const tabEls = new Map<string, HTMLElement>()
 // Drag a tab along the list to reorder; order updates live under the pointer. Near the list's ends
 // it auto-scrolls (edgeScroll); past them counts as deepest. The order follows each scroll step.
 // Along the bar's axis: x in a top / bottom bar, y in a left / right one.
-function dragTab(e: PointerEvent, id: string) {
+function dragTab(e: PointerEvent, id: string, onClick?: () => void) {
   const v = tabsVertical()
   const along = (ev: PointerEvent) => (v ? ev.clientY : ev.clientX)
   const p0 = along(e)
@@ -172,9 +173,29 @@ function dragTab(e: PointerEvent, id: string) {
       reorder()
       edge.at(ev.clientX, ev.clientY)
     },
-    up: end,
+    up: () => {
+      end()
+      if (!started) onClick?.()
+    },
     cancel: end,
   })
+}
+
+// Double-click (350 ms, as tile titles) on a tab: its title becomes the field (rename.ts). The tab
+// follows the text inside its own limits; the list keeps it in view.
+let lastTabClick = { id: '', at: 0 }
+function onTabClick(id: string) {
+  const now = performance.now()
+  const double = lastTabClick.id === id && now - lastTabClick.at < 350
+  lastTabClick = { id: double ? '' : id, at: now }
+  if (double) renameTab(id)
+}
+
+export function renameTab(id: string) {
+  const sp = space(id)
+  const el = tabEls.get(id)?.querySelector('.tab-title') as HTMLElement | null
+  if (!sp || !el) return
+  editInline(el, sp.customTitle ?? tabTitle(sp), (v) => setTabMeta(id, { title: v }), { input: renderTabs, done: renderTabs })
 }
 
 function createTabEl(id: string): HTMLElement {
@@ -184,8 +205,13 @@ function createTabEl(id: string): HTMLElement {
   el.innerHTML = `<span class="tab-ping" title="A tile here was pinged"></span><span class="tab-icon"></span><span class="tab-title"></span><button class="tab-close" title="Close tab (shift: without asking)">${ICON.close}</button>`
   el.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest('.tab-close')) return
+    if (editing(el.querySelector('.tab-title'))) {
+      if ((e.target as HTMLElement).closest('.tab-title')) return // the rename field's own press
+      e.preventDefault() // the rest of its tab: the field keeps the focus
+      return
+    }
     switchTab(id)
-    dragTab(e, id)
+    dragTab(e, id, () => onTabClick(id))
   })
   el.querySelector('.tab-close')!.addEventListener('click', (e) => void requestCloseTab(id, { force: (e as MouseEvent).shiftKey }))
   // Middle-click and the menu close too (a narrow side bar shows no close button: TABS.md).
@@ -223,7 +249,7 @@ export function renderTabs() {
     el.classList.toggle('pinged', sp.id !== S.visible && [...S.tiles.values()].some((t) => t.pinged && spaceOf(t.id)?.id === sp.id))
     const title = tabTitle(sp)
     const t = el.querySelector('.tab-title') as HTMLElement
-    if (t.textContent !== title) t.textContent = title
+    if (!editing(t) && t.textContent !== title) t.textContent = title // being renamed: the field keeps its text
     el.title = title
     const icon = el.querySelector('.tab-icon') as HTMLElement
     const iconMarkup = sp.customIcon ? iconHtml({ text: sp.customIcon }) : ''

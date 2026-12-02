@@ -3,7 +3,7 @@
 ## Mouse map
 
 - Tile pointerdown: activate; a hover-revealed shelved tile pins instead (`SHELF.md`); hidden shelved tiles take no pointer. Clicks inside content frames and browser guests never reach the shell: the window blur + `activeElement` activate (or pin) instead (`initFrames`).
-- Title bar: drag = move; click on collapsed = expand; double-click (350 ms, `main.ts`): on the title's text = rename (the menu's field, under the title; `showRename`), elsewhere on the bar = toggle zoom; right-click = menu.
+- Title bar: drag = move; click on collapsed = expand; double-click (350 ms, `main.ts`): on the title's text = rename inline ("Rename"), elsewhere on the bar = toggle zoom; right-click = menu.
 - Title buttons: pin / unpin (shelf reveals only, `SHELF.md`) / collapse / zoom / close.
 - Search box (`TILES.md` "Find"): a click into it activates the tile without handing the keys to its content (as the location field); its buttons never take focus.
 - Nav bar (kinds that navigate, `TILES.md`): back / forward / reload buttons (never take focus); location field (browser: editable; click into it selects all, type to replace, cmd+C copies, drag selects a range; Enter loads, Escape restores; refused input → dialog). A click there activates the tile without handing the keys to its content.
@@ -134,6 +134,19 @@ Defaults below; setting `bindings` overrides them per action (`SETTINGS.md`).
 
 - Menu targets: tile title bar, shelf item, tab; a selected shelf item: group menu (`Unshelve N tiles`, `Move N to tab ▸`, `Close N tiles`; `showListMenu`: an entry with `sub` swaps the menu for its entries, here the other tabs as `N · title` + `New tab`). Items: `Rename…`, `Set icon…`, `Reset title & icon` (if custom), `Close` (tiles: `requestCloseTile`).
 - Rename / icon swap the menu for an input: Enter applies (empty = automatic), Escape closes. Both keys are consumed (`preventDefault`): the tile refocused by the close never gets them (a terminal would run Enter).
+
+## Rename
+
+Inline (`rename.ts` `editInline`): the title element itself becomes the field (`contenteditable="plaintext-only"`, `.editing`), so it sizes with its text inside its own CSS limits.
+
+- Start: double-click (350 ms) on a tile's title text (`main.ts`), or anywhere on a tab but its close button (`tabs.ts` `renameTab`). Starts from the custom title, else the shown one, all selected.
+- Enter, or focus leaving (a click elsewhere, a tab switch, another window): applies. Escape: discards. Enter / Escape are consumed and hand the keyboard back (`refocus`): a terminal never runs the Enter.
+- Applied text: whitespace runs collapsed, trimmed. Empty = the automatic title (never an empty name). Unchanged = nothing (an automatic title is not frozen into a custom one).
+- While it runs: title changes from elsewhere (cwd, process, `tie set`) wait (`refreshTitle`, `renderTabs` skip an `.editing` element) and show at its end; a press inside the field is the field's (no drag, no tab switch); shortcuts are off as in any text field (`keys.ts` `editingText`).
+- Size: no ellipsis while typing (`text-overflow: clip`, the caret scrolls the text); empty keeps 1ch for the caret. Tile title: inside the bar, before the buttons. Tab, horizontal bar: grows and shrinks with the text, up to its `max-width` (200 px × `--k`), down to the empty field; the list keeps it in view (`renderTabs` per input). Side bar: the row keeps its width.
+- Long names once applied: ellipsis (tile title, tab title), limits as above.
+- The menu's `Rename…` (above) stays a popup field: shelf items and narrow side-bar tabs have no room for an inline one.
+- Scenario: `rename`.
 - Menu closes on outside pointerdown, Escape, or its tile closing. Clamped into the window. `refocus()` on close if it held focus.
 - `infoDialog(title, message)`: modal OK; Enter / Escape / backdrop close, then `refocus()`.
 - `confirmDialog({cls, title, body, confirm, cancel?, focus?, arm?})` → bool. Enter presses the focused button; Escape / backdrop = false. Default Cancel focused (Enter cancels: links out, downloads, pastes). `focus: 'confirm'` (close, quit, leave page): Enter confirms. `arm` ms: confirm disabled meanwhile (the dialog holds focus).

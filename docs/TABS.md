@@ -37,6 +37,7 @@ The `tabs` component: `#brand` (instance name when not `default`) then `#tabs` (
 - Never scaled (`--k` 1): rows 28 px tall at any width.
 - `+` is a full-width row; while a tile drag runs, a `--slot` tall dashed row.
 - Right-click: rename / set icon menu.
+- Double-click: rename inline, in any bar (`INPUT.md` "Rename").
 
 ## Overflow
 

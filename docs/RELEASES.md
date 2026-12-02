@@ -8,6 +8,7 @@ Notes per release: what changed for the user, and what still needs a manual chec
 - Shade characters `░▒▓`: even 25 / 50 / 75 % tones of the text colour, the full cell like the blocks beside them (no row gaps, no dither pattern, no lines between cells), from a small second generated font with color glyphs (`TERMINALS.md` "Block font" Shades). If it can't be used, shades keep the font's own glyphs and the log says why (`[font]`).
 - Dev: `tie-dev glyphs`: glyph sheet printed in the terminal; `--png`: stock glyphs vs the block font, one image per group; shades: zoom crops and a tone / evenness report.
 - Search in tiles: `cmd+F` (rebindable: "Find in tile") opens a search box on the active tile: matches highlighted, a `3/17` counter, Enter / Shift+Enter next / previous (wrapping), Esc closes and clears the highlights. Smart case (an upper-case letter makes it case-sensitive). Terminals (scrollback included), markdown, text, html pages (also with "Scripts blocked"), browser tiles (Chromium's find). A match off screen comes to a third of the view (two thirds going back); one already visible doesn't move the view. Output, file changes, reloads and navigations while the box is open search again. Reopening shows the last query, selected. Not in image and hex tiles (`TILES.md` "Find").
+- Rename in place: double-click a tile's title text or a tab: the title becomes the field. Enter or clicking away applies, Esc discards, empty = the automatic title. A tab grows and shrinks with the text, up to its maximum. Double-click on the rest of a tile's title bar still zooms. Fixed: Enter in the menu's rename / icon field also reached the terminal.
 
 Manual testing:
 
@@ -19,6 +20,7 @@ Manual testing:
 - Shades in a real window (GPU raster): fields of `░▒▓`, `███▓▒░`, a progress bar, btop's tty graph mode; no lines between cells at 2x and 1x. Also `tie state` `blockFont.shades` is `ready`.
 - Shades with many distinct truecolor colours (e.g. `lolcat` over shades, image-to-text with shades): first display of each new colour is slower (`TERMINALS.md` known limits); check it stays acceptable.
 - Search: in a visible window, with real keys: the box's look in light and dark themes (terminal decoration colors, the viewers' yellow, html pages' Chromium colors); a busy terminal (`top`, a build log) with the box open (re-search every output burst: counter steady, typing in the box not slowed); a large text file (10 MB) typing in the box; Esc in vim / less with the box open stays the program's.
+- Rename in place, with real keys in a visible window: an emoji / IME name; a name pasted with line breaks (one line); rename a tab in a narrow side bar.
 
 ## 0.10.0 (2026-11-25)
 
