@@ -32,7 +32,7 @@ export default async (ctx, h) => {
 
   await h.openSettings(ctx, 'bindings')
   const all = await visible()
-  h.assert(all.length === 36 && all[0] === 'Split right', `all rows: ${all.length}`)
+  h.assert(all.length === 37 && all[0] === 'Split right', `all rows: ${all.length}`)
   const w0 = await colW()
   h.assert(w0 > 60, `binding column measured: ${w0}`)
   await ctx.shot('bindings')
@@ -91,7 +91,7 @@ export default async (ctx, h) => {
   await h.eventually(ctx, async () => h.assert((await visible()).length === 3, `zoom rows: ${await visible()}`))
   h.assert((await page.inputValue('#bind-key')) === '', 'name search cleared key search')
   await page.click('.bind-clear')
-  await h.eventually(ctx, async () => h.assert((await visible()).length === 36, 'clear shows all'))
+  await h.eventually(ctx, async () => h.assert((await visible()).length === 37, 'clear shows all'))
 
   // Defaults: reset disabled, not bold.
   h.assert((await resetOff('focus-left')) && !(await isCustom('focus-left')), 'default row: reset disabled, normal')

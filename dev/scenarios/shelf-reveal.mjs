@@ -1,7 +1,7 @@
 // Shelf hover reveal: the pointer travels from the item into the reveal and it stays (terminal,
 // markdown frame, browser guest); keys stay with the active tile until a click inside, which pins
 // and interacts; leaving item + reveal + band (or the window) dismisses; title bar Pin / Unpin; a pin
-// survives outside clicks, focus keys, tie focus; reveal above a zoomed tile; a shelved terminal's pty
+// survives outside clicks, focus keys, tie focus; reveal above an expanded tile; a shelved terminal's pty
 // size never changes (hover, pin, unpin: one reveal size). Hidden window: real pointer input into frames and guests.
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -193,21 +193,21 @@ export default async (ctx, h) => {
     await h.eventually(ctx, async () => h.assert((await revealed()) === null, 'document pointerleave outside the zone dismisses'))
     await away()
 
-    // Above a zoomed tile; the pin survives keyboard focus moving off it.
-    await h.clickButton(ctx, a, 'zoom')
+    // Above an expanded tile; the pin survives keyboard focus moving off it.
+    await h.clickButton(ctx, a, 'expand')
     p = await into(c)
-    h.assert((await under(p.x, p.y)) === c, 'hover reveal above the zoomed tile')
+    h.assert((await under(p.x, p.y)) === c, 'hover reveal above the expanded tile')
     await page.mouse.click(p.x, p.y)
     await h.waitActive(ctx, c)
     await h.press(ctx, 'Meta+ArrowLeft')
     await h.eventually(ctx, async () => {
       l = await L()
-      h.assert(l.active === a && (await info(a)).zoomed, `focus key moves to the zoomed tile (active ${l.active})`)
+      h.assert(l.active === a && (await info(a)).expanded, `focus key moves to the expanded tile (active ${l.active})`)
     })
     h.assert((await info(c)).pinned && (await under(p.x, p.y)) === c, 'pinned reveal stays on top after a focus change')
-    await sameSize('pinned over a zoomed tile, after the rest')
+    await sameSize('pinned over an expanded tile, after the rest')
     await h.assertPtySizes(ctx)
-    await ctx.shot('pinned-over-zoomed')
+    await ctx.shot('pinned-over-expanded')
   } finally {
     await s.close()
     rmSync(dir, { recursive: true, force: true })

@@ -2,7 +2,7 @@
 // focus leaving apply, Escape discards; the terminal gets the keyboard back and never the Enter; an empty name =
 // the automatic title (never an empty one); unchanged = nothing; a very long name: ellipsis, the tile's buttons
 // and the tab's max width hold. The tab follows the text as it is typed, between its min and max; also in a side
-// bar. Double-click on the rest of a tile's bar: zoom, no field.
+// bar. Double-click on the rest of a tile's bar: expand, no field.
 const E = () => ({ start: [], end: [] })
 const LONG = 'a very long name '.repeat(20).trim() // 339 chars
 
@@ -36,7 +36,7 @@ export default async (ctx, h) => {
   await edit(titleSel, await h.titleText(ctx, a))
   // (The automatic title may change meanwhile: the folder, then the shell's name.)
   h.assert([auto, await titleOf(a)].includes((await field(titleSel)).text), 'field starts from the shown title')
-  h.assert((await h.state(ctx)).zoomed == null, 'double-click on the title: no zoom')
+  h.assert((await h.state(ctx)).expanded == null, 'double-click on the title: no expand')
   await kb.press('Enter')
   await ended(titleSel)
   h.assert(await inTerminal(), 'Enter: keyboard back in the terminal')
@@ -122,14 +122,14 @@ export default async (ctx, h) => {
   await ctx.shot('tile-long')
   await notRun('long rename')
 
-  // The rest of the bar: zoom (two tiles), no field.
+  // The rest of the bar: expand (two tiles), no field.
   const b = (await ctx.tie('add', 'terminal', '--at', a, '--side', 'r')).id
   await h.waitShell(ctx, b)
   await ctx.tie('set', '--tile', a, '--title', 'short')
   await ctx.tie('focus', '--tile', a)
   const ts = await h.titleSpace(ctx, a)
   await page.mouse.dblclick(ts.x, ts.y)
-  await h.eventually(ctx, async () => h.assert((await h.state(ctx)).zoomed === a, 'double-click on the empty bar: zoom'))
+  await h.eventually(ctx, async () => h.assert((await h.state(ctx)).expanded === a, 'double-click on the empty bar: expand'))
   h.assert(!(await field(titleSel)).editing, 'double-click on the empty bar: no field')
   await ctx.tie('close', '--tile', b)
   await h.waitGone(ctx, b)

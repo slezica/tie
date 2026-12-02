@@ -80,9 +80,9 @@ export default async (ctx, h) => { ... }    // h = helpers
 ```sh
 bin/tie-dev drive - <<'EOF'
 const [a] = (await list(ctx)).tiles.map(t => t.id)
-await clickButton(ctx, a, 'zoom')
-await ctx.shot('zoomed')
-return (await list(ctx)).tiles[0].zoomed
+await clickButton(ctx, a, 'expand')
+await ctx.shot('expanded')
+return (await list(ctx)).tiles[0].expanded
 EOF
 ```
 
@@ -102,7 +102,7 @@ All take `ctx` first except `assert`, `alive`, `leafIds`, `tilde`, `pixels`, `fr
 | `hideWindow()` | window hidden as the real app's when hidden or covered, Playwright detached (attached, it keeps the page painting); returns once the page is `hidden` with no animation frames; skips when the window can't reach the screen ("Hidden window"). Needs `hiddenWindow` + `env = { TIE_THROTTLE: '1' }`. After: socket only (`ctx.tie`), then `ctx.attach()` to look |
 | `skip(reason)` | stop the scenario as skipped (precondition outside Tie; "Scenarios") |
 | `resizeWindow(w, h)` | window size (dev socket `window-size`), waits for the re-layout |
-| `clickButton(id, collapse\|zoom\|close, modifiers)` | title buttons |
+| `clickButton(id, collapse\|expand\|close, modifiers)` | title buttons |
 | `threeWaySplit` | `a \| b over c`, returns ids |
 | `assert`, `assertPtySizes(ms)` | checks; pty size == xterm grid (terminal tiles; retries itself: call it directly, not in `eventually`) |
 | `termFit(id)`, `assertTermFit(id, label)`, `waitTermFit(id, label, ms)` | terminal grid vs visible area: screen/body slack, text overrun past rows, full-width rows (`TERMINALS.md` "Size"); `waitTermFit`: waits for the fit after a size change, then asserts |

@@ -1,4 +1,4 @@
-// Board edge on a bare board (no slotted tile): the bars' edges drawn as a tile's border draws them (#board-edge): only the sides with a shown bar, on the board's edge pixels, the same pixels as a tile's border there (dark and light); none while a tile is slotted (no double line), zoom included; kept under floats and a zoomed float; every bar combination; level with the junction dividers.
+// Board edge on a bare board (no slotted tile): the bars' edges drawn as a tile's border draws them (#board-edge): only the sides with a shown bar, on the board's edge pixels, the same pixels as a tile's border there (dark and light); none while a tile is slotted (no double line), expand included; kept under floats and an expanded float; every bar combination; level with the junction dividers.
 const E = () => ({ start: [], end: [] })
 const layout = (patch) => ({ top: E(), bottom: E(), left: E(), right: E(), ...patch })
 
@@ -104,7 +104,7 @@ export default async (ctx, h) => {
     await h.settle(ctx)
   }
 
-  // Floats only: the edge stays (under the float); a zoomed float covers it.
+  // Floats only: the edge stays (under the float); an expanded float covers it.
   const f = (await ctx.tie('add', 'terminal', '--float')).id
   await h.waitTile(ctx, f)
   await h.settle(ctx)
@@ -113,19 +113,19 @@ export default async (ctx, h) => {
   const fr = await h.rectOf(ctx, f)
   const top = (x, y) => page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.tile')?.dataset.id ?? document.elementFromPoint(x, y)?.id, [x, y])
   h.assert((await top(fr.x + fr.w / 2, fr.y + fr.h / 2)) === f, 'floats only: the float above the edge')
-  await h.clickButton(ctx, f, 'zoom')
-  await h.waitTile(ctx, f, (t) => t.zoomed, 'float zoomed')
+  await h.clickButton(ctx, f, 'expand')
+  await h.waitTile(ctx, f, (t) => t.expanded, 'float expanded')
   await h.settle(ctx)
   e = await edge()
-  h.assert(e.shown && (await top(e.r.x + 3, e.r.y + 3)) === f, 'zoomed float: covers the edge (past the bar edge strips, 2 px over the board)')
-  await ctx.shot('zoomed-float')
-  await h.clickButton(ctx, f, 'zoom')
-  await h.waitTile(ctx, f, (t) => !t.zoomed, 'float unzoomed')
-  // A slotted tile, zoomed: no edge.
+  h.assert(e.shown && (await top(e.r.x + 3, e.r.y + 3)) === f, 'expanded float: covers the edge (past the bar edge strips, 2 px over the board)')
+  await ctx.shot('expanded-float')
+  await h.clickButton(ctx, f, 'expand')
+  await h.waitTile(ctx, f, (t) => !t.expanded, 'float unexpanded')
+  // A slotted tile, expanded: no edge.
   const s = await slotted()
   h.assert(!(await edge()).shown, 'slotted + float: no board edge')
-  await h.clickButton(ctx, s, 'zoom')
-  await h.waitTile(ctx, s, (t) => t.zoomed, 'slotted zoomed')
+  await h.clickButton(ctx, s, 'expand')
+  await h.waitTile(ctx, s, (t) => t.expanded, 'slotted expanded')
   await h.settle(ctx)
-  h.assert(!(await edge()).shown, 'slotted zoom: no board edge')
+  h.assert(!(await edge()).shown, 'slotted expanded: no board edge')
 }
