@@ -9,6 +9,7 @@
 - **I5**: Review feature, binding and menu discoverability.
 - **I55**: Title-bar button and Bindings labels say "Restore" for the reverse of both Collapse and Expand (code terms: uncollapse, unexpand). Revisit after testers.
 - **I42**: Icon set for tabs: a default glyph per tab (none today unless the user sets one). Needed for icon-only tabs in narrow vertical bars (`journal/2026-11-19-configurable-toolbars.md` D4).
+- **I56**: Tabs: non-focused tabs get a subtle background or border, and reveal their close X (today: the current tab only stands out). Look and trigger (always / hover) to settle.
 
 ## Alerts
 
