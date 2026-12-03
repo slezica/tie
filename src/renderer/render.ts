@@ -44,10 +44,10 @@ function setButtons(t: Tile, opts: { collapse: boolean; expand: boolean; pin?: '
   // Arrows along the axis the tile shrinks on: row split → horizontal; col split or floating → vertical.
   const across = parentDir(S.tree, t.id) === 'row'
   const ci = collapsed ? (across ? ICON.uncollapse : ICON.uncollapseV) : across ? ICON.collapse : ICON.collapseV
-  if (c.dataset.icon !== ci) (c.innerHTML = ci), (c.dataset.icon = ci), (c.title = collapsed ? 'Uncollapse' : 'Collapse')
+  if (c.dataset.icon !== ci) (c.innerHTML = ci), (c.dataset.icon = ci), (c.title = collapsed ? 'Restore' : 'Collapse')
   const expanded = S.expanded === t.id
   const xi = expanded ? ICON.unexpand : ICON.expand
-  if (x.dataset.icon !== xi) (x.innerHTML = xi), (x.dataset.icon = xi), (x.title = expanded ? 'Unexpand' : 'Expand')
+  if (x.dataset.icon !== xi) (x.innerHTML = xi), (x.dataset.icon = xi), (x.title = expanded ? 'Restore' : 'Expand')
 }
 
 // Always renders the visible space, even when called from an op running in another (withSpace).

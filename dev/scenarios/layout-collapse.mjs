@@ -1,4 +1,4 @@
-// Collapse in col split (bar) and row split (vertical strip); the button says Collapse / Uncollapse;
+// Collapse in col split (bar) and row split (vertical strip); the button says Collapse / Restore;
 // a title click uncollapses; a collapsed active tile takes no keys; a collapsed tile left alone on
 // the board drops its collapse.
 export default async (ctx, h) => {
@@ -9,7 +9,7 @@ export default async (ctx, h) => {
   const l = await h.list(ctx)
   h.assert(l.tiles.find((t) => t.id === b).collapsed, 'b collapsed')
   h.assert((await h.rectOf(ctx, b)).h <= 32, 'horizontal bar')
-  h.assert((await btnTitle(b)) === 'Uncollapse', `button: Uncollapse (${await btnTitle(b)})`)
+  h.assert((await btnTitle(b)) === 'Restore', `button: Restore (${await btnTitle(b)})`)
   await ctx.shot('collapsed-horizontal')
   await h.clickButton(ctx, a, 'collapse')
   h.assert((await h.rectOf(ctx, a)).w <= 32, 'vertical strip')

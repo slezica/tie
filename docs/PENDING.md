@@ -7,7 +7,7 @@
 - **I40**: Bindings on non-US layouts: untested (key names come from Electron's `input.key`: letters, `+` as its own key, dead keys). Not pressing.
 - **I4**: Exit dialog checkbox: restore tabs + layout on next launch. Variants and trade-offs to analyze first (terminal state, content tiles, scrollback).
 - **I5**: Review feature, binding and menu discoverability.
-- **I55**: Title-bar button and Bindings labels use the code terms (Expand / Unexpand, Collapse / Uncollapse). Revisit after testers; decouple UI wording from code names if needed.
+- **I55**: Title-bar button and Bindings labels say "Restore" for the reverse of both Collapse and Expand (code terms: uncollapse, unexpand). Revisit after testers.
 - **I42**: Icon set for tabs: a default glyph per tab (none today unless the user sets one). Needed for icon-only tabs in narrow vertical bars (`journal/2026-11-19-configurable-toolbars.md` D4).
 
 ## Alerts

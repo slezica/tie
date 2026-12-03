@@ -41,7 +41,7 @@ export const ACTIONS: readonly ActionSpec[] = [
   { id: 'swap-up', label: 'Swap up', chord: 'Cmd+Shift+Up' },
   { id: 'swap-down', label: 'Swap down', chord: 'Cmd+Shift+Down' },
   { id: 'toggle-shelf', label: 'Shelve / unshelve tile', chord: 'Cmd+S' },
-  { id: 'toggle-expand', label: 'Expand / unexpand tile', chord: 'Cmd+E' },
+  { id: 'toggle-expand', label: 'Expand / restore tile', chord: 'Cmd+E' },
   { id: 'close-tile', label: 'Close tile', chord: 'Cmd+W' },
   { id: 'new-tab', label: 'New tab', chord: 'Cmd+T' },
   { id: 'close-tab', label: 'Close tab', chord: 'Cmd+Shift+W' },

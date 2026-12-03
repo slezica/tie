@@ -57,8 +57,8 @@ export default async (ctx, h) => {
     h.assert((await borders()) === 0, 'no borders')
     h.assert(!(await info(fl)).hidden && (await visibility(fl)) === 'visible', 'float shown')
   })
-  // Indicator: the expanded tile's button accented, saying Unexpand; another tile's plain.
-  h.assert((await btn(c, 'expand')).color === accent && (await btn(c, 'expand')).title === 'Unexpand', `c's button accented, Unexpand (${fmt(await btn(c, 'expand'))}, accent ${accent})`)
+  // Indicator: the expanded tile's button accented, saying Restore; another tile's plain.
+  h.assert((await btn(c, 'expand')).color === accent && (await btn(c, 'expand')).title === 'Restore', `c's button accented, Restore (${fmt(await btn(c, 'expand'))}, accent ${accent})`)
   h.assert((await btn(fl, 'expand')).color !== accent && (await btn(fl, 'expand')).title === 'Expand', `float's button plain (${fmt(await btn(fl, 'expand'))})`)
   // A hidden terminal keeps running (its xterm too).
   const t0 = await ticks(tk)
