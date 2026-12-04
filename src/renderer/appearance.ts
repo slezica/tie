@@ -5,6 +5,7 @@ import { theme, xtermTheme, uiColors, DEFAULT_THEME } from './themes'
 import { applyBars } from './bars'
 import { blockFamily, updateBlockFont, type BlockInputs } from './blockfont'
 import type { Bars } from '@core/bars'
+import type { ShelfLabels } from '@core/settings'
 
 export interface Appearance {
   theme: string
@@ -14,6 +15,7 @@ export interface Appearance {
   cellWidth: number // percent of natural character width (kitty's cell_width)
   borderless?: boolean // window controls hidden: no title strip
   bars?: Bars // where tabs, shelf, templates sit (bars.ts); absent: unchanged
+  shelfLabels?: ShelfLabels // titles beside shelf icons in top / bottom bars (shelf.ts); absent: never
 }
 
 const FALLBACK_FONTS = '"Hack", "JetBrains Mono", "SF Mono", Menlo, monospace'
@@ -57,6 +59,8 @@ export function fontInstalled(family: string): boolean {
 }
 
 export const appearance = () => current
+// Which shelf items show a label in a top / bottom bar (shelf.ts; render() re-reads it).
+export const shelfLabels = (): ShelfLabels => current.shelfLabels ?? 'never'
 
 const measure = document.createElement('canvas').getContext('2d')!
 

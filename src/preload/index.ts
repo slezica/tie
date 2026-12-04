@@ -14,6 +14,7 @@ export interface Settings {
   cellWidth: number
   borderless: boolean
   bars: Bars // core/bars.ts
+  shelfLabels: 'always' | 'never' | 'modified'
   terminalTitle: 'auto' | 'command' | 'directory'
   warnPasteControl: boolean
   warnPasteRun: boolean

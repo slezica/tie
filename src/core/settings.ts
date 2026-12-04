@@ -7,6 +7,10 @@ import { cleanBars, defaultBars, migrateToolbar, validBars, type Bars } from './
 export const TERMINAL_TITLES = ['auto', 'command', 'directory'] as const
 export type TerminalTitle = (typeof TERMINAL_TITLES)[number]
 
+// Shelf labels in horizontal bars (SHELF.md "Forms"): every item | none | items with a custom title.
+export const SHELF_LABELS = ['always', 'never', 'modified'] as const
+export type ShelfLabels = (typeof SHELF_LABELS)[number]
+
 export interface Settings {
   shell: string // terminal tiles: command line for new terminals; '' = default
   theme: string // app-wide: theme id (renderer/themes.ts)
@@ -16,6 +20,7 @@ export interface Settings {
   cellWidth: number // all tiles: character width, percent (kitty cell_width)
   borderless: boolean // app-wide: hide window controls (kitty hide_window_decorations)
   bars: Bars // app-wide: where tabs, shelf, templates sit (core/bars.ts); the old `toolbar` key migrates to it
+  shelfLabels: ShelfLabels // app-wide: titles beside shelf icons in top / bottom bars
   terminalTitle: TerminalTitle // terminal tiles: what the title shows (TERMINALS.md)
   warnPasteControl: boolean // terminal tiles: confirm pastes/drops containing control characters
   warnPasteRun: boolean // terminal tiles: confirm pastes that would run commands (newline, no bracketed paste)
@@ -25,7 +30,7 @@ export interface Settings {
   bindings: Bindings // app-wide: key binding overrides, sparse (action → chord, null = unbound; core/keymap.ts)
 }
 
-export const DEFAULTS: Settings = { shell: '', theme: 'tie-dark', lineHeight: 1.15, fontFamily: '', fontSize: 12, cellWidth: 100, borderless: false, bars: defaultBars(), terminalTitle: 'command', warnPasteControl: true, warnPasteRun: true, confirmExternal: true, allowExternalControl: false, gitignore: true, bindings: {} }
+export const DEFAULTS: Settings = { shell: '', theme: 'tie-dark', lineHeight: 1.15, fontFamily: '', fontSize: 12, cellWidth: 100, borderless: false, bars: defaultBars(), shelfLabels: 'never', terminalTitle: 'command', warnPasteControl: true, warnPasteRun: true, confirmExternal: true, allowExternalControl: false, gitignore: true, bindings: {} }
 export const THEME_ALIASES: Record<string, string> = { 'elegant-dark': 'tie-dark' }
 
 // Clamp numbers into range; wrongly typed strings fall back to defaults (hand-edited files).
@@ -45,6 +50,7 @@ export function sanitize(s: Settings): Settings {
     borderless: typeof s.borderless === 'boolean' ? s.borderless : DEFAULTS.borderless,
     // Invalid (a component missing or twice, unknown name, wrong shape): the whole default.
     bars: cleanBars(s.bars),
+    shelfLabels: SHELF_LABELS.includes(s.shelfLabels) ? s.shelfLabels : DEFAULTS.shelfLabels,
     terminalTitle: TERMINAL_TITLES.includes(s.terminalTitle) ? s.terminalTitle : DEFAULTS.terminalTitle,
     warnPasteControl: typeof s.warnPasteControl === 'boolean' ? s.warnPasteControl : DEFAULTS.warnPasteControl,
     warnPasteRun: typeof s.warnPasteRun === 'boolean' ? s.warnPasteRun : DEFAULTS.warnPasteRun,
@@ -81,6 +87,8 @@ export function validateSettings(s: Partial<Settings>, executable: (cmd: string)
   }
   if (s.terminalTitle !== undefined && !TERMINAL_TITLES.includes(s.terminalTitle))
     errors.push({ field: 'terminalTitle', message: `Unknown terminal title mode: ${String(s.terminalTitle)}` })
+  if (s.shelfLabels !== undefined && !SHELF_LABELS.includes(s.shelfLabels))
+    errors.push({ field: 'shelfLabels', message: `Unknown shelf labels mode: ${String(s.shelfLabels)}` })
   if (s.gitignore !== undefined && typeof s.gitignore !== 'boolean')
     errors.push({ field: 'gitignore', message: `Not a boolean: gitignore = ${String(s.gitignore)}` })
   // Replaced whole by a save (setSettings merges top-level keys), so conflicts are checked within it.

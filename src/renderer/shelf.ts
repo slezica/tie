@@ -2,7 +2,9 @@
 // spawn from. In a vertical bar: one per row, icons scaled (narrow) or with titles (list; style.css).
 import { inRevealZone, type TileId } from '@core/layout'
 import { S, location, debug } from './state'
-import { displayIcon, displayTitle } from './tile'
+import { displayIcon, displayTitle, displayShortTitle } from './tile'
+import { shelfLabels } from './appearance'
+import type { Tile } from './state'
 import { iconHtml } from './icons'
 import { pin, toggleSelected, clearSelection, selection, unshelveGroup } from './ops'
 import { render } from './render'
@@ -67,20 +69,51 @@ export function shelfItemEl(id: TileId): HTMLElement | undefined {
   return items.get(id)
 }
 
-// What a ghost shows: the item it stands for (a tile's icon and display title; a template's glyph and
-// label).
-export type GhostItem = { icon: string; title: string }
+// What an item shows (real items and ghosts alike): icon, full title (tooltip), short title (`.lbl`:
+// the list form; a label in a top / bottom bar when `labeled`). A ghost shows the item it stands for: a
+// tile's (itemOf), a template's glyph and label (labeled as the new tile will be: no custom title).
+export type GhostItem = { icon: string; title: string; short: string; labeled: boolean }
+
+// Labeled in a top / bottom bar (setting shelfLabels, SHELF.md "Forms"): always, never, or only a
+// tile with a custom title. Vertical bars ignore it (CSS: list form always titled, narrow never).
+export const labeled = (custom: boolean) => {
+  const mode = shelfLabels()
+  return mode === 'always' || (mode === 'modified' && custom)
+}
+
+export const itemOf = (t: Tile): GhostItem => ({ icon: iconHtml(displayIcon(t)), title: displayTitle(t), short: displayShortTitle(t), labeled: labeled(!!t.customTitle) })
 
 // An item's content, shared by real items and ghosts: the same elements give the same box in every
-// form (horizontal, narrow, list), so nothing shifts when a drop turns a ghost into an item.
+// form (horizontal, labeled, narrow, list), so nothing shifts when a drop turns a ghost into an item.
 const ITEM_HTML = `<div class="ico"></div><span class="lbl"></span><span class="dot"></span><span class="ping"></span><span class="exit"></span>`
 
-function fillItem(el: HTMLElement, icon: string, title: string) {
+function fillItem(el: HTMLElement, it: GhostItem) {
   const ico = el.querySelector('.ico') as HTMLElement
-  if (ico.dataset.icon !== icon) (ico.innerHTML = icon), (ico.dataset.icon = icon)
-  el.title = title // icon-only (horizontal, narrow): the title is the tooltip
+  if (ico.dataset.icon !== it.icon) (ico.innerHTML = it.icon), (ico.dataset.icon = it.icon)
+  el.title = it.title // the full title as the tooltip, in every form
   const lbl = el.querySelector('.lbl') as HTMLElement
-  if (lbl.textContent !== title) lbl.textContent = title // list form (vertical bars)
+  if (lbl.textContent !== it.short) lbl.textContent = it.short // list form; a label (.labeled)
+  el.classList.toggle('labeled', it.labeled)
+}
+
+// Length along the strip's axis of `shown` as ghosts, side by side (gaps between): measured on
+// hidden copies in the strip (same CSS as the ghosts), at once, nothing painted. drag.ts: the "+"
+// hint's length and the slot rule.
+export function ghostLength(shown: GhostItem[]): number {
+  const list = document.getElementById('shelf')!
+  const v = verticalComponent('shelf')
+  const els = shown.map((it) => {
+    const g = Object.assign(document.createElement('div'), { className: 'item ghost', innerHTML: ITEM_HTML })
+    fillItem(g, it)
+    g.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0'
+    if (it.labeled) g.style.width = 'max-content' // as a flex item's auto width (max-width still caps it), not the strip's room
+    list.appendChild(g)
+    return g
+  })
+  const gap = parseFloat(getComputedStyle(list).columnGap) || 0
+  const len = els.reduce((n, g) => n + g.getBoundingClientRect()[v ? 'height' : 'width'], 0) + gap * Math.max(0, els.length - 1)
+  for (const g of els) g.remove()
+  return len
 }
 
 // Show ghosts from visual slot `slot` (among the items shown: dragged ones are hidden), one per
@@ -89,7 +122,7 @@ export function setShelfGhost(slot: number, shown: GhostItem[]) {
   const list = document.getElementById('shelf')!
   while (ghosts.length < shown.length) ghosts.push(Object.assign(document.createElement('div'), { className: 'item ghost', innerHTML: ITEM_HTML }))
   for (const g of ghosts.splice(shown.length)) g.remove()
-  ghosts.forEach((g, i) => fillItem(g, shown[i].icon, shown[i].title))
+  ghosts.forEach((g, i) => fillItem(g, shown[i]))
   const kids = [...list.children].filter((e) => !isGhost(e) && !e.classList.contains('drag-source'))
   let before: Element | null = kids[slot] ?? null
   for (let i = ghosts.length - 1; i >= 0; i--) {
@@ -232,7 +265,7 @@ function updateItem(id: TileId) {
   const t = S.tiles.get(id)
   const el = items.get(id)
   if (!t || !el) return
-  fillItem(el, iconHtml(displayIcon(t)), displayTitle(t))
+  fillItem(el, itemOf(t))
   el.classList.toggle('activity', t.activity)
   el.classList.toggle('pinged', t.pinged)
   el.classList.toggle('pinned', S.pinned === id)

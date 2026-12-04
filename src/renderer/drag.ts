@@ -7,8 +7,8 @@ import { tabDropAt, markTabDrop, newTab, moveToTab, moveGroupToTab, switchTab } 
 import { edgeScroll } from './overflow'
 import { render } from './render'
 import { barDropAt, verticalComponent } from './bars'
-import { setShelfGhost, clearShelfGhost, hideShelfItems, type GhostItem } from './shelf'
-import { displayIcon, displayTitle } from './tile'
+import { setShelfGhost, clearShelfGhost, hideShelfItems, shelfItemEl, ghostLength, itemOf, labeled, type GhostItem } from './shelf'
+import { displayTitle } from './tile'
 import { iconHtml, ICON } from './icons'
 import { TEMPLATES, type Template } from './kinds'
 import { infoDialog } from './dialog'
@@ -81,6 +81,9 @@ interface Target {
 // one TITLE px up and left of the previous (behind it: their title bars show above the first's).
 const cascade = (i: number) => i * TITLE
 
+// During a drag (startDrag): the first ghost's length along the strip (computeTarget's slot rule).
+let firstGhost: number | null = null
+
 // Where would the source land if dropped at (x, y)?
 function computeTarget(src: DragSource, x: number, y: number, shift: boolean, grab: { dx: number; dy: number }): Target | null {
   const b = boardRect()
@@ -94,21 +97,31 @@ function computeTarget(src: DragSource, x: number, y: number, shift: boolean, gr
   const bar = barDropAt(x, y)
   if (bar === null) return null
   if (bar?.c === 'shelf') {
-    // Slot under the pointer, by pitch from the strip's start along its bar's axis (x in a top /
-    // bottom bar, y in a left / right one; the strip holds the "+" hint or the ghost as one more
-    // slot, so its size is stable while dragging); bar space before the strip: slot 0, after it: the
-    // end. Pitch: an item's size along the axis (scaled in a narrow bar) + --slot-gap. The dragged
-    // item is hidden: the slot counts the items shown; the index is into S.shelf (place() detaches
-    // first). A group: its items hidden, its ghosts from the slot on (one per tile); the index is
-    // among the other items (shelveGroup).
+    // Slot under the pointer, from the items' real boxes along the bar's axis (x in a top / bottom
+    // bar, y in a left / right one; labeled items vary in length). The strip holds the "+" hint or
+    // the ghosts as one block where they land, so its size is stable while dragging. Model: the
+    // shown items (lengths w_k, gap g) with the first ghost (length G) at slot s; the boundary
+    // between slot s and s + 1 lies halfway between the ghost's end at s and its start at s + 1:
+    // X_s + (G + w_s) / 2 + g. Uniform items (G = w): one pitch per slot, the pointer over the
+    // ghost. A pure function of the position: no flicker. Bar space before the strip: slot 0, after
+    // it: the end. The dragged item is hidden: the slot counts the items shown; the index is into
+    // S.shelf (place() detaches first). A group: its items hidden, its ghosts from the slot on (one
+    // per tile); the index is among the other items (shelveGroup).
     const list = document.getElementById('shelf')!
     const v = verticalComponent('shelf')
     const shown = S.shelf.filter((id) => !moving.includes(id))
-    const p = v ? y - sr.y : x - sr.x
-    const one = list.querySelector<HTMLElement>('.item:not(.drag-source)')
-    const pitch = (one ? (v ? one.offsetHeight : one.offsetWidth) : 0) + SLOT_GAP
-    const at = Math.floor((p + (v ? list.scrollTop : list.scrollLeft)) / pitch)
-    const slot = p < 0 ? 0 : p > (v ? sr.h : sr.w) ? shown.length : Math.max(0, Math.min(shown.length, at))
+    const raw = v ? y - sr.y : x - sr.x
+    const p = raw + (v ? list.scrollTop : list.scrollLeft)
+    const G = firstGhost ?? ghostLength([{ icon: '', title: '', short: '', labeled: false }]) // OS drops: one plain slot
+    let slot = 0
+    for (let X = 0; slot < shown.length; slot++) {
+      const r = shelfItemEl(shown[slot])?.getBoundingClientRect()
+      const w = r ? (v ? r.height : r.width) : 0
+      if (p < X + (G + w) / 2 + SLOT_GAP) break
+      X += w + SLOT_GAP
+    }
+    if (raw < 0) slot = 0
+    else if (raw > (v ? sr.h : sr.w)) slot = shown.length
     if (group) return { drop: { type: 'shelf', index: slot }, previews: [], slot }
     const srcIdx = srcId ? S.shelf.indexOf(srcId) : -1
     const index = srcIdx >= 0 && slot > srcIdx ? slot + 1 : slot
@@ -293,14 +306,14 @@ export function startDrag(e: PointerEvent, from: DragSource, onClick?: () => voi
   let edges: ReturnType<typeof edgeScroll>[] = [] // tab list and shelf auto-scroll, while started
   const ghost = document.getElementById('ghost')!
   // What the dragged thing looks like as shelf items (ghosts; the first icon also on the pointer
-  // label): each tile's icon and title; a template's glyph and label.
-  const itemOf = (id: TileId): GhostItem => ({ icon: iconHtml(displayIcon(S.tiles.get(id)!)), title: displayTitle(S.tiles.get(id)!) })
+  // label): each tile's item (shelf.ts itemOf); a template's glyph and label, labeled as the new
+  // tile will be (no custom title).
   const items = (): GhostItem[] =>
     src.type === 'group'
-      ? src.ids.filter((id) => S.tiles.has(id)).map(itemOf)
+      ? src.ids.flatMap((id) => (S.tiles.has(id) ? [itemOf(S.tiles.get(id)!)] : []))
       : src.type === 'tile'
-        ? [itemOf(src.id)]
-        : [{ icon: iconHtml({ glyph: TEMPLATES.find((t) => t.id === (src as { template: Template['id'] }).template)!.icon }), title: src.label }]
+        ? [itemOf(S.tiles.get(src.id)!)]
+        : [{ icon: iconHtml({ glyph: TEMPLATES.find((t) => t.id === (src as { template: Template['id'] }).template)!.icon }), title: src.label, short: src.label, labeled: labeled(false) }]
 
   const update = () => {
     target = computeTarget(src, lx, ly, shift, grab)
@@ -325,9 +338,12 @@ export function startDrag(e: PointerEvent, from: DragSource, onClick?: () => voi
     if (src.type === 'tile' && location(src.id) === 'shelved' && S.selected.has(src.id)) src = { type: 'group', ids: selection() }
     else clearSelection()
     const hidden = src.type === 'group' ? src.ids : src.type === 'tile' && location(src.id) === 'shelved' ? [src.id] : []
+    // The "+" hint stands for the ghosts (the hidden items, or what lands): as long, so the strip
+    // keeps its size when they take its place (labeled items vary).
+    const shown = items()
+    firstGhost = ghostLength(shown.slice(0, 1))
+    document.getElementById('shelf')!.style.setProperty('--drag-len', `${ghostLength(shown)}px`)
     hideShelfItems(hidden)
-    // The "+" hint stands for the hidden items: as wide (the strip keeps its width).
-    document.getElementById('shelf')!.style.setProperty('--drag-slots', String(Math.max(1, hidden.length)))
     const n = src.type === 'group' ? src.ids.length : 0
     const label = src.type === 'group' ? `${n} tile${n === 1 ? '' : 's'}` : src.type === 'tile' ? displayTitle(S.tiles.get(src.id)!) : src.label
     ghost.innerHTML = `<span class="no-drop">${ICON.forbidden}</span>${items()[0]?.icon ?? ''}<span>${label.replace(/</g, '&lt;')}</span>` // a group: the first's icon, "N tiles"
@@ -371,7 +387,8 @@ export function startDrag(e: PointerEvent, from: DragSource, onClick?: () => voi
     markTabDrop(undefined)
     clearShelfGhost()
     hideShelfItems([])
-    document.getElementById('shelf')!.style.removeProperty('--drag-slots')
+    document.getElementById('shelf')!.style.removeProperty('--drag-len')
+    firstGhost = null
     document.body.classList.remove('dragging', 'tile-drag')
     dragging = false
   }

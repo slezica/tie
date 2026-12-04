@@ -32,6 +32,10 @@ describe('sanitize', () => {
   })
   it('enums and booleans fall back', () => {
     expect(clean({ terminalTitle: 'nope' }).terminalTitle).toBe(DEFAULTS.terminalTitle)
+    expect(DEFAULTS.shelfLabels).toBe('never')
+    expect(clean({ shelfLabels: 'sometimes' }).shelfLabels).toBe('never')
+    expect(clean({ shelfLabels: true }).shelfLabels).toBe('never')
+    for (const v of ['always', 'never', 'modified']) expect(clean({ shelfLabels: v }).shelfLabels).toBe(v)
     expect(clean({ borderless: 'yes' }).borderless).toBe(false)
     expect(clean({ warnPasteControl: 0 }).warnPasteControl).toBe(true)
     expect(clean({ warnPasteRun: 'no' }).warnPasteRun).toBe(true)
@@ -81,6 +85,8 @@ describe('validateSettings', () => {
     expect(validateSettings({ terminalTitle: 'x' as never }, found)[0].field).toBe('terminalTitle')
     expect(validateSettings({ gitignore: 'yes' as never }, found)[0].field).toBe('gitignore')
     expect(validateSettings({ terminalTitle: 'auto', gitignore: false }, found)).toEqual([])
+    expect(validateSettings({ shelfLabels: 'x' as never }, found)[0].field).toBe('shelfLabels')
+    expect(validateSettings({ shelfLabels: 'modified' }, found)).toEqual([])
   })
   it('bindings: each problem reported on the bindings field', () => {
     const errors = validateSettings({ bindings: { 'split-right': 'Escape', 'new-tab': 'J' } }, found)

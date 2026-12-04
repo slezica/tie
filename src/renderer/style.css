@@ -51,7 +51,7 @@
   --size-bottom: 40px;
   --size-left: 160px;
   --size-right: 160px;
-  --tabs-min: 140px; /* the tab list never shrinks below this: one tab and + (× --k in a horizontal bar) */
+  --tabs-min: 140px; /* the tab list's floor is 25% of its bar, never below this: one tab and + (× --k in a horizontal bar) */
   --pad: 6px; /* board edge padding */
   --board-pad: var(--pad); /* the board's --pad, resolved here: a narrow side bar's own --pad leaves it */
   --gap: 6px; /* between tiles */
@@ -182,11 +182,12 @@ body {
   display: none;
 }
 /* Content-sized (the bar's space sits between its groups, so gravity holds); shrinks long before
-   the shelf does (the contest above), never below --tabs-min, or its content when narrower
-   (calc-size: no blank space between the brand and the tabs). */
+   the shelf does (the contest above), never below its floor: 25% of the bar along it, at least
+   --tabs-min, or its content when smaller (calc-size: no blank space between the brand and the
+   tabs). Free space between them: both content-sized, the floor unused. */
 #tabs {
   flex: 0 1000000 auto;
-  min-width: calc-size(max-content, min(size, var(--tabs-min) * var(--k)));
+  min-width: calc-size(max-content, min(size, max(var(--tabs-min) * var(--k), 25%)));
   display: flex;
   align-items: center;
   height: 100%;
@@ -1217,8 +1218,9 @@ body.resizing-col { cursor: row-resize; }
   content: '+';
   display: none;
   flex: none;
-  /* --drag-slots (drag.ts): the items a drag hides (a group: all of them), so the strip keeps its width. */
-  width: calc(var(--slot) * var(--drag-slots, 1) + var(--slot-gap) * (var(--drag-slots, 1) - 1));
+  /* --drag-len (drag.ts): as long as the ghosts it stands for (the dragged items, measured: a group's
+     all, labels included), so the strip keeps its size when they take its place. */
+  width: var(--drag-len, var(--slot));
   box-sizing: border-box; /* the border inside: exactly the slots it stands for */
   height: var(--slot);
   place-items: center;
@@ -1255,6 +1257,7 @@ body.os-drag #shelf:not(.landing)::before {
    Same box at rest and during a drag. */
 #shelf.empty::before {
   flex: 1 1 auto;
+  width: var(--slot); /* one slot, at rest and during a drag (a labeled ghost may be longer) */
 }
 #shelf.empty:not(.landing)::before {
   display: grid;
@@ -1323,7 +1326,7 @@ body.os-drag #shelf.empty::before {
   align-items: stretch;
   height: auto;
   min-width: 0;
-  min-height: calc-size(max-content, min(size, var(--tabs-min)));
+  min-height: calc-size(max-content, min(size, max(var(--tabs-min), 25%)));
   padding: 0;
   gap: var(--slot-gap); /* rows: the side bar's item gap (as shelf, templates) */
 }
@@ -1454,7 +1457,10 @@ body.tile-drag .bar.v #tab-add {
 }
 .bar.v #shelf::before {
   width: auto;
-  height: calc(var(--item) * var(--drag-slots, 1) + var(--slot-gap) * (var(--drag-slots, 1) - 1));
+  height: var(--drag-len, var(--item));
+}
+.bar.v #shelf.empty::before {
+  height: var(--item);
 }
 /* Narrow (`.bar.v.narrow`, barsize.ts: width under LIST_MIN, core/barsize.ts): icons only, centred,
    scaled: `--k` here is the bar's `--kn` (narrowScale: 1x at 40 px, 1.5x from 60 px on, as a
@@ -1530,6 +1536,27 @@ body.tile-drag .bar.v #tab-add {
 .item .glyph svg {
   width: calc(16px * var(--k));
   height: calc(16px * var(--k));
+}
+/* Labels (setting shelfLabels; shelf.ts `.labeled`: always, or a tile with a custom title): in a top /
+   bottom bar the item is its icon slot + the short title, up to 140 px (× --k), ellipsis. Ghosts too
+   (same class): a ghost keeps the item's box. Vertical bars: their forms ignore it. */
+.bar.h #shelf .item.labeled {
+  width: auto;
+  max-width: calc(140px * var(--k));
+  grid-template-columns: var(--slot) minmax(0, max-content);
+  justify-items: start;
+}
+.bar.h #shelf .item.labeled .ico {
+  justify-self: center;
+}
+.bar.h #shelf .item.labeled .lbl {
+  display: block;
+  max-width: 100%;
+  padding-right: calc(10px * var(--k)); /* clear of the activity / ping dot (top right) */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(12px * var(--k));
 }
 .item .dot {
   display: none;
@@ -2108,10 +2135,10 @@ body.empty #empty-hint {
 }
 /* The tabs: their own floor (#tabs above), or the label's room where larger. */
 :root.layout-editing .bar.h #tabs {
-  min-width: calc-size(max-content, max(min(size, var(--tabs-min) * var(--k)), var(--le-min, 0px)));
+  min-width: calc-size(max-content, max(min(size, max(var(--tabs-min) * var(--k), 25%)), var(--le-min, 0px)));
 }
 :root.layout-editing .bar.v #tabs {
-  min-height: calc-size(max-content, max(min(size, var(--tabs-min)), var(--le-min, 0px)));
+  min-height: calc-size(max-content, max(min(size, max(var(--tabs-min), 25%)), var(--le-min, 0px)));
 }
 :root.layout-editing #shelf,
 :root.layout-editing #templates {

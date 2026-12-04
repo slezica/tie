@@ -119,6 +119,15 @@ function build(info: SettingsInfo) {
             <button id="set-layout-reset">Reset</button>
             <button id="set-layout-modify">Modify</button>
           </div>
+          <div class="field">
+            <label for="set-shelf-labels">Shelf labels</label>
+            <select id="set-shelf-labels" class="short">
+              <option value="always">Always</option>
+              <option value="never">Never</option>
+              <option value="modified">Only if modified</option>
+            </select>
+            <p class="hint">Titles beside the shelf's icons in top and bottom bars. Only if modified: tiles you renamed.</p>
+          </div>
           <h3>Colors</h3>
           <div class="field">
             <select id="set-theme" aria-label="Theme">
@@ -205,6 +214,7 @@ function build(info: SettingsInfo) {
   const cellWidth = $<HTMLInputElement>('#set-cell-width')
   const borderless = $<HTMLSelectElement>('#set-borderless')
   const isBorderless = () => borderless.value === 'borderless'
+  const shelfLabels = $<HTMLSelectElement>('#set-shelf-labels')
   const fontSize = $<HTMLInputElement>('#set-font-size')
   const shell = $<HTMLInputElement>('#set-shell')
   const terminalTitle = $<HTMLSelectElement>('#set-terminal-title')
@@ -232,6 +242,7 @@ function build(info: SettingsInfo) {
   monospaceFonts().then((fonts) => panel && fillFonts(fonts))
   cellWidth.value = String(settings.cellWidth)
   borderless.value = settings.borderless ? 'borderless' : 'normal'
+  shelfLabels.value = settings.shelfLabels
   fontSize.value = String(settings.fontSize)
   shell.value = settings.shell
   terminalTitle.value = settings.terminalTitle
@@ -261,6 +272,7 @@ function build(info: SettingsInfo) {
     fontSize: Math.min(32, Math.max(8, Number(fontSize.value) || 12)),
     cellWidth: Math.min(150, Math.max(70, Number(cellWidth.value) || 100)),
     borderless: isBorderless(),
+    shelfLabels: shelfLabels.value as Settings['shelfLabels'],
     terminalTitle: terminalTitle.value as Settings['terminalTitle'],
     warnPasteControl: warnControl.checked,
     warnPasteRun: warnRun.checked,
@@ -278,7 +290,7 @@ function build(info: SettingsInfo) {
     $('#set-borderless-note').hidden = isBorderless() === settings.borderless
   }
   themeSel.addEventListener('change', preview)
-  for (const el of [lineHeight, font, fontSize, cellWidth, borderless]) el.addEventListener('input', preview)
+  for (const el of [lineHeight, font, fontSize, cellWidth, borderless, shelfLabels]) el.addEventListener('input', preview)
   swatches()
 
   const show = (p: string) => {
