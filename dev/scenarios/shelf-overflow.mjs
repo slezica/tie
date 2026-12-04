@@ -1,8 +1,9 @@
-// Shelf overflow, both axes (bottom bar, then a left bar): the strip scrolls with no scrollbar, fades at the cut ends; a vertical wheel scrolls a horizontal strip sideways, a vertical one natively; auto-scroll while dragging near its ends: a board tile (the ghost slot follows, it lands there), a shelf item back to the start, a group; no loop left running after a drop.
+// Shelf overflow, both axes (bottom bar, the same with labels: items of varying widths, then a left bar): the strip scrolls with no scrollbar, fades at the cut ends; a vertical wheel scrolls a horizontal strip sideways, a vertical one natively; auto-scroll while dragging near its ends: a board tile (the ghost slot follows, it lands there), a shelf item back to the start, a group; no loop left running after a drop.
 const E = () => ({ start: [], end: [] })
 
 const AXES = [
   { name: 'bottom', v: false, pos: 'scrollLeft', size: 'scrollWidth', client: 'clientWidth', lo: 'x', ext: 'width', window: [420, 600], bars: { top: E(), left: E(), right: E(), bottom: { start: ['tabs'], end: ['shelf', 'templates'] } } },
+  { name: 'bottom-labels', labels: 'always', v: false, pos: 'scrollLeft', size: 'scrollWidth', client: 'clientWidth', lo: 'x', ext: 'width', window: [420, 600], bars: { top: E(), left: E(), right: E(), bottom: { start: ['tabs'], end: ['shelf', 'templates'] } } },
   { name: 'left', v: true, pos: 'scrollTop', size: 'scrollHeight', client: 'clientHeight', lo: 'y', ext: 'height', window: [900, 420], bars: { top: E(), right: E(), bottom: { start: ['tabs'], end: [] }, left: { start: [], end: ['shelf', 'templates'] } } },
 ]
 
@@ -12,11 +13,11 @@ export default async (ctx, h) => {
   const go = (p, o) => m.move(p.x, p.y, o) // a point's x, y only (Playwright reads x, y from the options too)
   const L = () => h.list(ctx)
   const a = (await L()).tiles[0].id
-  for (let i = 0; i < 14; i++) await ctx.tie('add', 'terminal', '--shelved', '--title', `s${i}`)
+  for (let i = 0; i < 14; i++) await ctx.tie('add', 'terminal', '--shelved', '--title', i % 3 ? `s${i}` : `a longer title s${i}`) // labels: varying widths
 
   for (const ax of AXES) {
     const what = (s) => `${ax.name} bar: ${s}`
-    await h.setBars(ctx, ax.bars)
+    await h.setBars(ctx, ax.bars, { shelfLabels: ax.labels ?? 'never' })
     await h.resizeWindow(ctx, ...ax.window)
     const scroll = () => page.evaluate((ax) => {
       const el = document.getElementById('shelf')
@@ -73,7 +74,11 @@ export default async (ctx, h) => {
     await h.settle(ctx)
     let sb = await strip()
     const end = sb[ax.lo] + sb[ax.ext] - 8
-    const shown0 = Math.floor(sb[ax.ext] / 30)
+    // Items wholly in view before any scroll (labels: varying lengths).
+    const shown0 = await page.evaluate((ax) => {
+      const s = document.getElementById('shelf').getBoundingClientRect()
+      return [...document.querySelectorAll('#shelf > .item')].filter((e) => e.getBoundingClientRect()[ax.v ? 'bottom' : 'right'] <= s[ax.v ? 'bottom' : 'right'] + 0.5).length
+    }, { v: ax.v })
     await go(await h.titlePoint(ctx, a))
     await m.down()
     await go(pt(end, sb), { steps: 12 })

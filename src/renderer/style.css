@@ -1850,6 +1850,22 @@ body.empty #empty-hint {
 .settings .hint.warn {
   color: var(--red);
 }
+/* A label with its note on the same line (Font: the not-installed warning; keeps Appearance whole). */
+.settings .label-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--set-s);
+  margin-bottom: var(--set-label);
+}
+.settings .label-row label {
+  margin-bottom: 0;
+}
+.settings .label-row .hint {
+  margin-top: 0;
+}
+.settings .label-row .hint[hidden] {
+  display: none;
+}
 .settings input,
 .settings select {
   width: 100%;
@@ -1947,6 +1963,10 @@ body.empty #empty-hint {
 .settings .layout-row .summary {
   flex: 1;
   min-width: 0;
+}
+.settings .layout-row label.summary {
+  margin: 0;
+  font-weight: inherit; /* a description that names its control (Shelf labels row) */
 }
 .settings dl.about {
   display: grid;

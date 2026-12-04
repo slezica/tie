@@ -119,14 +119,13 @@ function build(info: SettingsInfo) {
             <button id="set-layout-reset">Reset</button>
             <button id="set-layout-modify">Modify</button>
           </div>
-          <div class="field">
-            <label for="set-shelf-labels">Shelf labels</label>
-            <select id="set-shelf-labels" class="short">
+          <div class="field layout-row">
+            <label class="summary" for="set-shelf-labels">Shelf labels in top and bottom bars</label>
+            <select id="set-shelf-labels" class="short" title="Titles beside the shelf's icons. Only if modified: tiles you renamed">
               <option value="always">Always</option>
               <option value="never">Never</option>
               <option value="modified">Only if modified</option>
             </select>
-            <p class="hint">Titles beside the shelf's icons in top and bottom bars. Only if modified: tiles you renamed.</p>
           </div>
           <h3>Colors</h3>
           <div class="field">
@@ -137,9 +136,8 @@ function build(info: SettingsInfo) {
           </div>
           <h3>Text</h3>
           <div class="field">
-            <label for="set-font">Font</label>
+            <div class="label-row"><label for="set-font">Font</label><span class="hint warn" hidden>Font not installed, using fallback.</span></div>
             <select id="set-font"></select>
-            <p class="hint warn" hidden>Font not installed, using fallback.</p>
           </div>
           <div class="field row">
             <div>

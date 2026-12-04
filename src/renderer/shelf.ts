@@ -61,7 +61,9 @@ export function initShelf() {
 
   document.addEventListener('tile-meta', (e) => {
     const id = (e as CustomEvent).detail as TileId
-    if (items.has(id)) updateItem(id)
+    if (!items.has(id)) return
+    updateItem(id)
+    syncShelfFades() // a label's length may change (labels): the overflow with it
   })
 }
 
