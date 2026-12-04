@@ -17,13 +17,14 @@
 - Startup with a file that doesn't load: Tie runs on defaults (memory), the file untouched; once the UI is up, a dialog (`.dialog.settings-load`): `Syntax errors in your settings file, at <path>.` + the parser's message; `Close` (focused: Enter keeps the file) / `Recreate with defaults`. Unreadable (permissions): `Can't read your settings file, at <path>.`, `Close` only.
     - Close: nothing written. Save stays blocked (`{field: 'file'}`, status line: `Syntax errors in the settings file, fix it (or recreate it) before saving: …` / `Settings file unreadable, …`) until the file is fixed on disk (banner → Reload) or the user picks Ignore.
     - Recreate (`settings:recreate`, syntax errors only): the file's bytes copied to `<name>.bak` beside it (0600, replaces an older one; named in the button's tooltip), then defaults written, baseline set, Save unblocked, applied. Fails: `Couldn't recreate the settings file` dialog.
-- `settings:set(patch)`: refused while the file is broken or changed (above); else `validateSettings` (shell must resolve to an executable, `terminalTitle` a known mode, `gitignore` a boolean, `bindings` below), merge, sanitize, write whole file (pretty JSON). Returns `{ok, settings}` or `{ok: false, errors: [{field, message}]}`.
+- `settings:set(patch)`: refused while the file is broken or changed (above); else `validateSettings` (shell must resolve to an executable, `terminalTitle` a known mode, `shelfLabels` a known mode, `gitignore` a boolean, `bindings` below), merge, sanitize, write whole file (pretty JSON). Returns `{ok, settings}` or `{ok: false, errors: [{field, message}]}`.
 
 | Key | Default | Scope | Values |
 |---|---|---|---|
 | `theme` | `tie-dark` | app | theme id |
 | `borderless` | false | app | hide window controls |
 | `bars` | bottom: tabs \| shelf, templates | app | layout of the bars ("Window options"); panel: Appearance, Layout row |
+| `shelfLabels` | `never` | app | shelf labels in top / bottom bars (`SHELF.md` "Forms"): `always` \| `never` \| `modified` (only tiles with a custom title); unknown → `never`; panel: Appearance > Layout |
 | `fontFamily` | `''` | all tiles | `''` = default stack |
 | `fontSize` | 12 | all tiles | 8–32 px (markdown: base text size) |
 | `lineHeight` | 1.15 | all tiles | 1–2 |
@@ -62,13 +63,15 @@
     - Controls 30 px tall (inputs, selects, buttons, filter buttons); short selects (`select.short`, few options) 160 px; number fields 96 px.
     - Buttons: one family (actions, layout row, banner); Save primary (accent fill).
     - Checkbox rows: box, label, its note (`.scope`) below the label.
-- Size 680 × 600 (window minus 32 px at most); Appearance fits whole, font warning included.
+- Size 680 × 600 (window minus 32 px at most); Appearance fits whole, font warning included (checked: `shelf-labels`).
 
 ## Appearance page
 
 - Sections, in order: Window, Layout, Colors, Text. Titles only (no side notes).
 - Window: select `#set-borderless` (`Normal` | `Borderless`); the note `#set-borderless-note` ("Restart Tie to fully apply.") to its right while the value differs from the active setting (corners: "Window" below).
+- Layout: the Layout row (below), then the shelf labels row (`.layout-row`: description "Shelf labels in top and bottom bars" as the select's label, select `#set-shelf-labels` `Always` / `Never` / `Only if modified`, the meaning in its tooltip). Previewed live (`applyAppearance`), Cancel reverts.
 - Colors: theme select `#set-theme` (no label), swatches below.
+- Text: Font select; its "Font not installed, using fallback." warning on the label's line (`.label-row`: keeps the page whole).
 
 ## Layout row (Appearance > Layout)
 

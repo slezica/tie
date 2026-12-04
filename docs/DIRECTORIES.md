@@ -55,12 +55,14 @@ Net: `cd` the first terminal of a tab into a project; everything opened from the
 
 ## Titles
 
-| What | Title |
-|---|---|
-| Tab | custom, else `prettyDir(cwd)` of the active (else first shelved) tile, every kind: basename, `~` for home |
-| Terminal | `terminalTitle` modes (`TERMINALS.md`); `directory` = basename of `Tile.cwd`, tooltip `tildePath(cwd)` |
-| File kinds, html | `tildePath(path)`: full path, `~` for home (ellipsized at the end) |
-| Browser | host + path of the current URL (no scheme, trailing `/` stripped); before any URL, the start URL's; nothing → `browser` |
+| What | Title | Short title (shelf) |
+|---|---|---|
+| Tab | custom, else `prettyDir(cwd)` of the active (else first shelved) tile, every kind: basename, `~` for home | (none) |
+| Terminal | `terminalTitle` modes (`TERMINALS.md`); `directory` = basename of `Tile.cwd`, tooltip `tildePath(cwd)` | the title |
+| File kinds, html | `tildePath(path)`: full path, `~` for home (ellipsized at the end) | the file name |
+| Browser | host + path of the current URL (no scheme, trailing `/` stripped); before any URL, the start URL's; nothing → `browser` | the URL's path (trailing `/` stripped, not decoded); none or `/` → the host; no URL → the title |
+
+- Short title (P1): `Surface.shortTitle?()` per kind; `displayShortTitle(t)` (`tile.ts`) = custom title, else the kind's short title, else its title. The shelf's text (labels, list form, ghosts: `SHELF.md`); its tooltip keeps the full `displayTitle`. URL rules: `urlTitle` / `urlShortTitle` (`core/guest.ts`).
 
 - `tie list --json`: `cwd` per tile.
 - Scenarios: `cwd-split` (per kind, titles, `cd`, cmd+D from a terminal: fresh read), `cwd-templates` (shelf, empty board, file tile edge, OS drop, file template, terminal edge: fresh read), `cwd-links` (links beside), `cwd-roots` (roots: rule, navigation, `--root`, `/` dialog, html).
