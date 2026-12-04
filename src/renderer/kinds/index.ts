@@ -46,6 +46,7 @@ export interface Surface {
   focus(): boolean // keys to this tile; false if it can't take them yet
   title(): string // automatic title
   tip?(): string // title tooltip (e.g. full path when the title is its basename)
+  shortTitle?(): string // short title (shelf labels, list form): file kinds, html: the filename; browser: the path; absent or '': the title
   icon(): Glyph // automatic icon (built-in glyph; custom icons are the host's)
   cwdNow?(): Promise<string | undefined> // fresh cwd read (terminal: the shell's, `lsof`), for tiles opened from this one
   paste?(text: string): void

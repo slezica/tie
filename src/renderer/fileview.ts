@@ -258,6 +258,7 @@ export function fileView(host: Host, opts: OpenOpts, spec: FileKindSpec): Surfac
       }
     },
     title: () => tildePath(path() ?? kind), // full path, `~` for home
+    shortTitle: () => (path() ? nameOf(path()!) : kind), // the filename (shelf)
     icon: () => spec.icon,
     appearance: () => frame.post(themeMessage()),
     // Path shown, not editable (links navigate). Reload: read the file again, render it as a page

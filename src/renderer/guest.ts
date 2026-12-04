@@ -9,7 +9,7 @@ import type { Glyph } from './icons'
 import { untrusted } from '@core/log'
 import { infoDialog, confirmDialog } from './dialog'
 import { openExternal } from './external'
-import { guestSrc, locationUrl, pageTitle, BROWSER_PARTITION } from '@core/guest'
+import { guestSrc, locationUrl, pageTitle, urlTitle, urlShortTitle, BROWSER_PARTITION } from '@core/guest'
 import { zoomLabel, zoomStep } from '@core/zoom'
 import { caseSensitive, type FindDir } from '@core/find'
 import type { Host, OpenOpts, Surface } from './kinds'
@@ -63,17 +63,6 @@ async function askLeave(o: { page: boolean }): Promise<boolean> {
 const hostOf = (url: string) => {
   try {
     return new URL(url).host
-  } catch {
-    return ''
-  }
-}
-
-// Tile title: host + path, no scheme, no trailing `/` (DIRECTORIES.md "Titles"). Not the page's
-// title (the site can't label the tile).
-const urlTitle = (url: string) => {
-  try {
-    const u = new URL(url)
-    return u.host ? (u.host + u.pathname).replace(/\/+$/, '') : ''
   } catch {
     return ''
   }
@@ -238,6 +227,7 @@ export function browserKind(host: Host, opts: OpenOpts): Surface {
       return true
     },
     title: () => urlTitle(url) || 'browser',
+    shortTitle: () => urlShortTitle(url),
     icon: () => ICON,
     nav: {
       state: () => ({

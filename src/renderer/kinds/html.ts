@@ -193,6 +193,7 @@ export function htmlKind(host: Host, opts: OpenOpts): Surface {
       frame.dispose()
     },
     title: () => tildePath(path), // full path, `~` for home
+    shortTitle: () => nameOf(path), // the filename (shelf)
     icon: () => ICON,
     // The page had scripts; Tie didn't run them. A tag, not a switch: html tiles are static by
     // design (dynamic pages: serve them and open a browser tile).

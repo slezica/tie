@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { guestNavAllowed, guestSrc, locationUrl, popupUrl, downloadName, uniqueName, pageTitle, BROWSER_PARTITION } from './guest'
+import { guestNavAllowed, guestSrc, locationUrl, popupUrl, downloadName, uniqueName, pageTitle, urlTitle, urlShortTitle, BROWSER_PARTITION } from './guest'
 
 describe('guestNavAllowed', () => {
   it('main frame: http(s) with a host, about:blank', () => {
@@ -119,4 +119,22 @@ describe('misc', () => {
     expect(pageTitle('שלום\u200f!')).toBe('שלום\u200f!')
   })
   it('partition is persistent and not the default session', () => expect(BROWSER_PARTITION).toBe('persist:browser'))
+})
+
+describe('urlTitle / urlShortTitle', () => {
+  it('title: host + path, no scheme, no trailing /', () => {
+    expect(urlTitle('https://example.com/')).toBe('example.com')
+    expect(urlTitle('https://example.com/docs/intro/?q=1#x')).toBe('example.com/docs/intro')
+    expect(urlTitle('http://localhost:8080/a')).toBe('localhost:8080/a')
+    for (const u of ['about:blank', 'nope', '']) expect(urlTitle(u)).toBe('')
+  })
+  it('short: the path; none or / → the host', () => {
+    expect(urlShortTitle('https://example.com/')).toBe('example.com')
+    expect(urlShortTitle('https://example.com')).toBe('example.com')
+    expect(urlShortTitle('https://example.com/docs/intro/?q=1#x')).toBe('/docs/intro')
+    expect(urlShortTitle('https://example.com//')).toBe('example.com')
+    expect(urlShortTitle('http://127.0.0.1:8080/x')).toBe('/x')
+    expect(urlShortTitle('https://a.b/caf%C3%A9')).toBe('/caf%C3%A9') // not decoded, as the title
+    for (const u of ['about:blank', 'nope', '']) expect(urlShortTitle(u)).toBe('')
+  })
 })

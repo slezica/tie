@@ -109,3 +109,26 @@ export const TITLE_MAX = 200
 export function pageTitle(title: unknown): string {
   return typeof title === 'string' ? title.replace(TITLE_UNSAFE, ' ').trim().slice(0, TITLE_MAX) : ''
 }
+
+// Tile title (DIRECTORIES.md "Titles"): host + path, no scheme, no trailing `/`; '' for no host
+// (about:blank, unparsable). Not the page's title (the site can't label the tile).
+export function urlTitle(url: string): string {
+  try {
+    const u = new URL(url)
+    return u.host ? (u.host + u.pathname).replace(/\/+$/, '') : ''
+  } catch {
+    return ''
+  }
+}
+
+// Short title (shelf labels, list form): the path, no trailing `/`; no path (or `/`) → the host;
+// '' for no host. As the title: not decoded.
+export function urlShortTitle(url: string): string {
+  try {
+    const u = new URL(url)
+    if (!u.host) return ''
+    return u.pathname.replace(/\/+$/, '') || u.host
+  } catch {
+    return ''
+  }
+}

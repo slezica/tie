@@ -13,6 +13,12 @@ export function displayTitle(t: Tile): string {
   return t.customTitle || t.surface.title()
 }
 
+// The shelf's text (labels, list form, ghosts; DIRECTORIES.md "Titles"): the custom title, else the
+// kind's short title, else its title.
+export function displayShortTitle(t: Tile): string {
+  return t.customTitle || t.surface.shortTitle?.() || t.surface.title()
+}
+
 export function displayIcon(t: Tile): Icon {
   return t.customIcon ? { text: t.customIcon } : { glyph: t.surface.icon() }
 }
