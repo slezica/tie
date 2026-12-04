@@ -22,6 +22,7 @@ Labels in the shelf: optional title text beside each shelf item's icon in horizo
   - never: icons only (the look before).
   - modified: only items whose tile has a custom title (rename, `tie set --title`, `--title`); one strip mixes icon-only and labeled items. Slots, ghosts (a tile's ghost: the form of the item it becomes; a template: icon-only, the new tile has no custom title) and renames while shelved (`tile-meta`: the item changes form) handle it.
   - Vertical list and narrow forms: unchanged by the setting (the list always shows short titles).
+- **O2** (user decision, after review): a shown reveal never jumps when its item moves (a rename, neighbours changing width). It holds its place; only the arrow follows. It moves only when the arrow could no longer point at the item (the item past the reveal's span).
 
 # Pending
 
@@ -40,3 +41,4 @@ Labels in the shelf: optional title text beside each shelf item's icon in horizo
 - Fades re-synced on `tile-meta` (a rename changes a label's length, hence the overflow).
 - Overflow review (P5): `shelf-overflow`, `tabs-overflow`, `tabs-vertical` pass unchanged. With labels: fades, wheel, auto-scroll + drop at the ends all work. Gap filled: `shelf-overflow` got a third pass (bottom bar, labels `always`, titles of varying length); its "items in view" count is now measured instead of assuming 30 px per item. Vertical bars: labels don't apply, existing passes cover them. No bug found beyond the fades sync.
 - Scenario `shelf-labels`: the three values, short titles per kind + tooltips, caps at 40 / 60 px, `modified` + rename flip, panel preview / cancel / save, Appearance fit, template ghost under `modified`, board tile across every slot both ways (ghost under the pointer, strip size held, ghost = item), group ghosts, list / narrow forms, tabs floor at 25% (bottom, left) and content-sized with room.
+- Reveal hold (O2): `render.ts` `held` (tile → side, position along the bar), kept while shown, dropped when hidden; reused while the item's centre is within the reveal's span less `PEAK`, else centred again. Applies to every cause of an item moving, not renames only. Scenario `shelf-reveal-hold`.

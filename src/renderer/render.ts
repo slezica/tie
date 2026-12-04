@@ -20,6 +20,9 @@ function hideOtherSpaces() {
 // Layers (LAYOUT.md "Rendering"): the expanded tile between the borders and the floats.
 const Z = { slotted: 1, border: 5, expanded: 8, floating: 10, reveal: 2000 }
 
+// Shown reveals' positions along the shelf's bar: kept while shown (SHELF.md "Reveal and pin").
+const held = new Map<string, { side: string; at: number }>()
+
 function setRect(el: HTMLElement, r: Rect) {
   el.style.left = `${r.x}px`
   el.style.top = `${r.y}px`
@@ -122,10 +125,23 @@ function renderVisible() {
     const ir = item?.getBoundingClientRect()
     const cx = ir ? ir.left + ir.width / 2 : b.x + b.w / 2
     const cy = ir ? ir.top + ir.height / 2 : b.y + b.h / 2
-    const x = v ? (side === 'left' ? b.x + PEAK + 2 : b.x + b.w - PEAK - size.w - 2) : clamp(cx - size.w / 2, b.x, b.x + b.w - size.w)
-    const y = v ? clamp(cy - size.h / 2, b.y, b.y + b.h - size.h) : side === 'top' ? b.y + PEAK + 2 : b.y + b.h - PEAK - size.h - 2
     const pinned = S.pinned === id
     const shown = pinned || S.revealed === id
+    // Along the bar: centred on the item when the reveal shows; then it stays put while shown, though
+    // its item moves (a rename, items added or gone, a scroll): only #peak follows. It moves only
+    // when #peak could no longer point at the item from its edge (the item's centre past the
+    // reveal's span), or to stay inside the board.
+    const c = v ? cy : cx
+    const len = v ? size.h : size.w
+    const lo = v ? b.y : b.x
+    const hi = lo + (v ? b.h : b.w) - len
+    const was = held.get(id)
+    const keep = shown && was && was.side === side ? clamp(was.at, lo, hi) : null
+    const along = keep !== null && c >= keep + PEAK && c <= keep + len - PEAK ? keep : clamp(c - len / 2, lo, hi)
+    if (shown) held.set(id, { side, at: along })
+    else held.delete(id)
+    const x = v ? (side === 'left' ? b.x + PEAK + 2 : b.x + b.w - PEAK - size.w - 2) : along
+    const y = v ? along : side === 'top' ? b.y + PEAK + 2 : b.y + b.h - PEAK - size.h - 2
     place(id, { x, y, ...size }, Z.reveal + (S.revealed === id ? 1 : 0), {
       shelved: true,
       revealed: shown,
